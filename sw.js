@@ -59,14 +59,19 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith((async () => {
-      try {
-        const fresh = await fetch(request);
-        const cache = await caches.open(VERSION);
-        cache.put("./index.html", fresh.clone());
-        return fresh;
-      } catch {
-        return (await caches.match("./index.html")) || new Response("Offline", { status: 503 });
+      const cached = await caches.match("./index.html");
+      const network = fetch(request).then(async (response) => {
+        if (response.ok) {
+          const cache = await caches.open(VERSION);
+          cache.put("./index.html", response.clone());
+        }
+        return response;
+      }).catch(() => null);
+      if (cached) {
+        event.waitUntil(network);
+        return cached;
       }
+      return (await network) || new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain" } });
     })());
     return;
   }
