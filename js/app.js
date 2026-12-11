@@ -832,7 +832,7 @@ class ChiavabileApp {
     const toolbarHtml = `
       <div class="discover-toolbar">
         <div style="display: flex; align-items: baseline; gap: 8px;">
-          <h2 style="font-size: 16px; font-weight: 700; margin: 0;">Discover</h2>
+          <h1 class="discover-title">Discover</h1>
           <span class="discover-candidate-count">${this.candidateQueue.length} nearby</span>
         </div>
         <button type="button" class="filter-trigger-btn ${activeFilterCount > 0 ? 'has-active' : ''}" onclick="window.app.openFilterModal()" aria-label="Filter candidates">
