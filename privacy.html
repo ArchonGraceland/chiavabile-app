@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy — chiavabile</title>
+  <meta name="description" content="What chiavabile stores, what it publishes, and what stays on your device." />
+  <meta name="theme-color" content="#0B0A09" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="fonts/fonts.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main class="page">
+    <a class="back" href="./">← back to chiavabile</a>
+    <h1>Privacy</h1>
+    <p>chiavabile has no account server. There is no company database of members, no email list and no password. The trade is that some things are public by design and some things are only as safe as your device.</p>
+
+    <h2>What stays on your device</h2>
+    <ul>
+      <li>Your private key.</li>
+      <li>The original copy of every photo you add.</li>
+      <li>Your matches, likes and decrypted chats.</li>
+      <li>Your filters and settings.</li>
+    </ul>
+    <p>All of it lives in the browser's IndexedDB. Clearing site data deletes it. Export a backup from Settings and keep the key somewhere else.</p>
+
+    <h2>What is published to public relays</h2>
+    <ul>
+      <li>Your profile: name, age, city label, coarse grid, height, build, position, looking-for, health fields you fill in, bio, prompts and photo links.</li>
+      <li>A four-character geohash, roughly a neighbourhood. Exact GPS is never published.</li>
+      <li>Encrypted envelopes for likes and messages. Relays see who received an envelope and when, not the text.</li>
+      <li>A mute list and moderation reports when you block or report.</li>
+    </ul>
+    <p>Relays are independent operators. A profile can be copied and kept by anyone who reads it. Deleting the profile from your app stops future publishes; it cannot recall copies.</p>
+
+    <h2>Photos</h2>
+    <p>Photos are drawn to a canvas, which strips camera and GPS metadata, then re-encoded. In the default mode copies go to public Blossom servers. In own-server mode they go only to the server you name. In local mode only a small thumbnail is published. The full original stays on your device either way.</p>
+
+    <h2>Third parties</h2>
+    <ul>
+      <li>Nostr relays carry profiles and encrypted messages.</li>
+      <li>Blossom servers hold published photos.</li>
+      <li>Nominatim and Zippopotam turn a city or postcode into a geohash.</li>
+      <li>geojs.io provides a coarse IP location if you have not set a city.</li>
+    </ul>
+    <p>The app itself is static. There is no first-party analytics script, no advertising pixel and no cookie banner.</p>
+
+    <h2>Your controls</h2>
+    <ul>
+      <li>Pause the profile or delete photos from Me.</li>
+      <li>Export a JSON backup from Settings.</li>
+      <li>Clear local originals from Settings.</li>
+      <li>Clear site data in the browser to wipe the device copy. Keep the key first.</li>
+    </ul>
+
+    <h2>Age and legal</h2>
+    <p>The app is for people aged 18 and over. Profiles are self-declared. Reports of underage profiles are handled by community reports, not by an office.</p>
+    <p>This is a plain description of how the software works, not legal advice. The operator of this copy is the person who runs the domain.</p>
+
+    <p class="fine">Last updated 11 December 2026.</p>
+  </main>
+</body>
+</html>

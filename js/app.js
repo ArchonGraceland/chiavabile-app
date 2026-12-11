@@ -1,16 +1,18 @@
 /**
- * OpenDate - Production Application Controller & State Engine
- * Clean, production-ready zero-framework ES6 orchestrator coordinating
- * local IndexedDB, cryptographic sovereignty, Safe Media, Blossom uploads,
- * real Nostr relay subscriptions, and Minimalist Mono UI without demo data.
+ * chiavabile - application controller.
+ * Forked from OpenDate (MIT). Nostr identity, local IndexedDB, Blossom media.
  */
 
-class OpenDateApp {
+import { esc, jsArg, safeImageUrl, int } from "./sanitize.js";
+import * as Schema from "./schema.js";
+import * as MediaSettings from "./media-settings.js";
+
+class ChiavabileApp {
   constructor() {
     this.identity = null;
     this.options = window.OPENDATE_OPTIONS || {};
-    this.currentGeohash = 'dqb8';
-    this.locationLabel = 'Charlottesville, VA';
+    this.currentGeohash = 'sr2y';
+    this.locationLabel = 'Roma';
     this.activeTab = 'discover';
     this.candidateQueue = [];
     this.allCandidates = [];
@@ -26,6 +28,8 @@ class OpenDateApp {
     this.activeReportTarget = null;
     this.discoveryTokens = new Map();
     this.regionalRelaySubscription = null;
+    this.mediaSettings = null;
+    this.onboardingStep = 0;
     this.userPreferences = {
       dealbreakerSmoking: false,
       dealbreakerDrugs: false
@@ -69,6 +73,7 @@ class OpenDateApp {
 
       const prefs = await db.get('user_dealbreaker_prefs');
       if (prefs) this.userPreferences = prefs;
+      this.mediaSettings = await MediaSettings.getMediaSettings();
     } else {
       this.myProfile = this.createDefaultProfile();
     }
@@ -83,16 +88,18 @@ class OpenDateApp {
       }
     }
 
-    // Check for mobile QR login hash (#login=nsec...)
+    // Check for mobile QR login hash (#login=nsec...) or a profile link
     await this.checkLoginHash();
+    window.addEventListener('hashchange', () => this.handleHashRoute());
 
     // 6. Load real candidates & incoming likes
     await this.loadCandidates();
     await this.updateLikesCount();
     this.syncOwnProfileFromRelays();
 
-    // 7. Render initial active view
+    // 7. Render initial active view, then open any deep link
     this.render();
+    await this.handleHashRoute();
 
     // 8. Check first-time visitor landing modal
     await this.checkLandingModal();
@@ -105,35 +112,7 @@ class OpenDateApp {
   }
 
   createDefaultProfile() {
-    return {
-      name: '',
-      age: 26,
-      locationLabel: this.locationLabel || 'Charlottesville, VA',
-      geohash: this.currentGeohash || 'dqb8',
-      ageMin: 21,
-      ageMax: 36,
-      gender: 'Woman',
-      interestedIn: ['Everyone'],
-      sexuality: 'Prefer not to say',
-      intents: [],
-      height: '',
-      ethnicity: ['Prefer not to say'],
-      religion: ['Prefer not to say'],
-      children: ["Don't have children, open / undecided"],
-      pets: [],
-      smoking: 'No',
-      marijuana: 'No',
-      drugs: 'No',
-      alcohol: 'Sometimes',
-      drive: 'Yes, and have a car',
-      jobTitle: '',
-      interests: [],
-      bio: '',
-      prompts: [],
-      photos: [],
-      verifiedSelfie: false,
-      paused: false
-    };
+    return Schema.defaultProfile(this.locationLabel, this.currentGeohash);
   }
 
   async fetchBackgroundIpLocation() {
@@ -182,7 +161,13 @@ class OpenDateApp {
         return;
       }
 
-      const data = unwrapped.rumor;
+      let data;
+      try {
+        data = JSON.parse(unwrapped.rumor.content);
+      } catch {
+        data = unwrapped.rumor;
+      }
+      if (!data || typeof data !== 'object') return;
 
       // Inbound Transparent Like & Note
       if (data.type === 'opendate_like') {
@@ -226,7 +211,7 @@ class OpenDateApp {
 
   updateLocationBadge() {
     const el = document.getElementById('locationLabel');
-    if (el) el.textContent = `Search: ${this.locationLabel}`;
+    if (el) el.textContent = `Near ${this.locationLabel}`;
   }
 
   async checkLandingModal() {
@@ -343,13 +328,49 @@ class OpenDateApp {
     };
 
     if (closeLandingBtn) closeLandingBtn.addEventListener('click', dismissLanding);
-    if (startBrowsingBtn) startBrowsingBtn.addEventListener('click', dismissLanding);
+    if (startBrowsingBtn) {
+      startBrowsingBtn.addEventListener('click', async () => {
+        await dismissLanding();
+        const db = window.OpenDateDB || window.DB;
+        const ack = db ? await db.get('key_ack') : false;
+        if (!ack) this.showKeyModal();
+        else this.switchTab('profile');
+      });
+    }
     if (openSyncFromLandingBtn) {
       openSyncFromLandingBtn.addEventListener('click', async () => {
         await dismissLanding();
-        this.switchTab('safety');
+        this.showKeyModal();
       });
     }
+
+    document.getElementById('keySavedBtn')?.addEventListener('click', async () => {
+      const db = window.OpenDateDB || window.DB;
+      if (db) await db.set('key_ack', true);
+      document.getElementById('keyModal')?.classList.add('hidden');
+      this.switchTab('profile');
+    });
+    document.getElementById('copyKeyBtn')?.addEventListener('click', async () => {
+      if (this.identity?.nsec) await navigator.clipboard.writeText(this.identity.nsec);
+      this.showToast('Key copied.');
+    });
+    document.getElementById('downloadKeyBtn')?.addEventListener('click', () => this.downloadKey());
+    document.getElementById('restoreKeyBtn')?.addEventListener('click', async () => {
+      const input = document.getElementById('restoreKeyInput');
+      const status = document.getElementById('keyStatus');
+      try {
+        const crypto = window.OpenDateCrypto || window.CryptoEngine;
+        this.identity = await crypto.importIdentity(input.value.trim());
+        const db = window.OpenDateDB || window.DB;
+        if (db) await db.set('key_ack', true);
+        document.getElementById('keyModal')?.classList.add('hidden');
+        this.showToast('Key restored.');
+        await this.loadCandidates();
+        this.switchTab('profile');
+      } catch (err) {
+        if (status) status.textContent = err.message;
+      }
+    });
 
     // Header Action Buttons
     document.getElementById('howItWorksBtn')?.addEventListener('click', () => {
@@ -593,7 +614,7 @@ class OpenDateApp {
         document.getElementById('cameraStreamStep')?.classList.remove('hidden');
       } catch (err) {
         let title = 'No Camera Detected';
-        let desc = 'We could not detect an available webcam or selfie camera on this computer. You can continue exploring OpenDate and verify your profile later on a phone or device with a camera.';
+        let desc = 'We could not detect an available webcam or selfie camera on this computer. You can continue exploring chiavabile and verify your profile later on a phone or device with a camera.';
 
         if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
           title = 'Camera Permission Needed';
@@ -611,27 +632,28 @@ class OpenDateApp {
       captureCameraBtn.addEventListener('click', async () => {
         const video = document.getElementById('liveCameraVideo');
         const moderation = window.OpenDateModeration || window.ModerationEngine;
-        if (video && moderation && this.activeCameraStream) {
-          const selfieDataUrl = moderation.captureLiveSelfie(video, this.activeCameraStream);
-          this.activeCameraStream = null;
-
+        if (!video || !moderation || !this.activeCameraStream) return;
+        const selfieDataUrl = moderation.captureLiveSelfie(video, this.activeCameraStream);
+        this.activeCameraStream = null;
+        try {
+          const blob = await (await fetch(selfieDataUrl)).blob();
+          const sha = await window.OpenDateMedia.sha256Hex(await blob.arrayBuffer());
+          const img = new Image();
+          img.src = selfieDataUrl;
+          await img.decode();
+          const settings = this.mediaSettings || await MediaSettings.getMediaSettings();
+          const slot = (this.myProfile.photos || []).findIndex((photo) => !photo);
+          await this.addPhotoBlob(blob, sha, img.naturalWidth, img.naturalHeight, slot < 0 ? 0 : slot, settings);
           this.myProfile.verifiedSelfie = true;
-          if (!this.myProfile.photos) this.myProfile.photos = [];
-          if (this.myProfile.photos.length === 0) {
-            this.myProfile.photos.push(selfieDataUrl);
-          }
-
-          const db = window.OpenDateDB || window.DB;
-          if (db) await db.set('my_profile', this.myProfile);
-
-          const relay = window.OpenDateRelay || window.RelayEngine;
-          if (relay && this.identity?.secretKey) {
-            await relay.publishProfile(this.myProfile, this.myProfile.geohash || this.currentGeohash, this.identity.secretKey);
-          }
-
+          await window.OpenDateDB.set('my_profile', this.myProfile);
+          const { profile } = Schema.trimForPublish(this.myProfile);
+          if (this.identity?.secretKey) await window.OpenDateRelay.publishProfile(profile, this.myProfile.geohash || this.currentGeohash, this.identity.secretKey);
           document.getElementById('cameraModal')?.classList.add('hidden');
-          this.showToast('Live Camera Verification successful! Badge awarded.');
+          this.showToast('Camera verified.');
           this.render();
+        } catch (err) {
+          console.error('Verification photo error:', err);
+          this.showToast('Could not save the selfie.');
         }
       });
     }
@@ -706,7 +728,9 @@ class OpenDateApp {
 
     // 2. Query live public Nostr relays for the 9-cell geohash bounding box
     if (relay && geo && this.currentGeohash) {
-      const boundingCells = geo.getGeohashWith8Neighbors(this.currentGeohash);
+      const boundingCells = this.discoverFilters?.cells === 1
+        ? [this.currentGeohash]
+        : geo.getGeohashWith8Neighbors(this.currentGeohash);
 
       if (this.regionalRelaySubscription) {
         try { this.regionalRelaySubscription.close(); } catch (e) {}
@@ -715,6 +739,7 @@ class OpenDateApp {
       this.regionalRelaySubscription = relay.subscribeRegionalProfiles(boundingCells, async (profile) => {
         // Exclude own profile
         if (this.identity && profile.pubkey === this.identity.pubkey) return;
+        profile = Schema.normalizeProfile(profile);
 
         // Exclude blocked or community-suppressed profiles
         if (moderation && (await moderation.isBlocked(profile.pubkey) || await moderation.isSuppressedByCommunity(profile.pubkey))) return;
@@ -825,8 +850,8 @@ class OpenDateApp {
           <div class="state-title">No Profiles Match Your Filters</div>
           <div class="state-desc">
             ${activeFilterCount > 0
-              ? `You have ${activeFilterCount} active filter${activeFilterCount > 1 ? 's' : ''} applied near ${this.locationLabel}. Try broadening your criteria to see more candidates.`
-              : `OpenDate connects directly to public relays with zero central server barriers. There are no profiles published in this 25-mile box right now. Try broadening your region or publishing your profile to be the first in your area.`}
+              ? `You have ${activeFilterCount} active filter${activeFilterCount > 1 ? 's' : ''} applied near ${esc(this.locationLabel)}. Try broadening your criteria to see more candidates.`
+              : `No one has published in this grid yet. Nearby is a rough neighbourhood cell, so try another city or be the first here.`}
           </div>
           <div style="display: flex; gap: 8px; justify-content: center; margin-top: 12px; flex-wrap: wrap;">
             ${activeFilterCount > 0 ? `
@@ -850,17 +875,21 @@ class OpenDateApp {
       return;
     }
 
-    const c = this.candidateQueue[0];
+    const rawCandidate = this.candidateQueue[0];
+    const c = Schema.normalizeProfile(rawCandidate);
+    c.pubkey = rawCandidate.pubkey;
     const dealbreakers = window.OpenDateDealbreakers || window.DealbreakerEngine;
     const compat = dealbreakers ? dealbreakers.evaluateMutualCompatibility(this.myProfile, c, this.userPreferences) : { sharedInterests: [] };
     const sharedSet = new Set(compat.sharedInterests || []);
-    const validPhotos = (c.photos || []).filter(p => typeof p === 'string' && p.trim().length > 0);
+    const validPhotos = (c.photos || []).map(safeImageUrl).filter(Boolean);
     const photoCount = validPhotos.length;
     if (this.currentCandidatePhotoIndex >= photoCount) {
       this.currentCandidatePhotoIndex = 0;
     }
     const currentPhotoIdx = this.currentCandidatePhotoIndex;
     const heroPhoto = photoCount > 0 ? validPhotos[currentPhotoIdx] : null;
+    const safeName = esc(c.name || 'Anonymous');
+    const active = c.updated_at && Date.now() / 1000 - c.updated_at < 7 * 86400;
 
     const formatDetailValue = (val) => {
       if (val === null || val === undefined) return null;
@@ -881,49 +910,19 @@ class OpenDateApp {
 
     const details = [];
 
-    // Basic Information
-    const gender = formatDetailValue(c.gender);
-    if (gender) details.push({ label: 'Gender', value: gender });
-
-    const sexuality = formatDetailValue(c.sexuality);
-    if (sexuality) details.push({ label: 'Sexuality', value: sexuality });
-
-    const work = formatDetailValue(c.jobTitle);
-    if (work) details.push({ label: 'Work', value: work });
-
-    const height = formatDetailValue(c.height);
-    if (height) details.push({ label: 'Height', value: height });
-
-    const ethnicity = formatDetailValue(c.ethnicity);
-    if (ethnicity) details.push({ label: 'Ethnicity', value: ethnicity });
-
-    const religion = formatDetailValue(c.religion);
-    if (religion) details.push({ label: 'Faith', value: religion });
-
-    const intents = formatDetailValue(c.intents);
-    if (intents) details.push({ label: 'Intent', value: intents });
-
-    const children = formatDetailValue(c.children);
-    if (children) details.push({ label: 'Kids', value: children });
-
-    const pets = formatDetailValue(c.pets);
-    if (pets) details.push({ label: 'Pets', value: pets });
-
-    // Lifestyle & Habits
-    const drive = formatDetailValue(c.drive);
-    if (drive) details.push({ label: 'Transit', value: drive });
-
-    const smoking = formatDetailValue(c.smoking);
-    if (smoking) details.push({ label: 'Smoking', value: smoking });
-
-    const marijuana = formatDetailValue(c.marijuana);
-    if (marijuana) details.push({ label: 'Marijuana', value: marijuana });
-
-    const alcohol = formatDetailValue(c.alcohol);
-    if (alcohol) details.push({ label: 'Alcohol', value: alcohol });
-
-    const drugs = formatDetailValue(c.drugs);
-    if (drugs) details.push({ label: 'Drugs', value: drugs });
+    if (c.bodyType) details.push({ label: 'Body', value: c.bodyType });
+    if (c.position) details.push({ label: 'Position', value: c.position });
+    if (c.endowment) details.push({ label: 'Endowment', value: c.endowment });
+    if (c.heightCm) details.push({ label: 'Height', value: `${c.heightCm} cm` });
+    if (c.relationship) details.push({ label: 'Relationship', value: c.relationship });
+    if (c.lookingFor?.length) details.push({ label: 'Looking for', value: c.lookingFor.join(', ') });
+    if (c.hivStatus) details.push({ label: 'HIV', value: c.hivStatus });
+    if (c.prep) details.push({ label: 'PrEP', value: c.prep });
+    if (c.tested) details.push({ label: 'Last tested', value: c.tested });
+    if (c.condoms && c.condoms !== 'Sometimes') details.push({ label: 'Condoms', value: c.condoms });
+    if (c.languages?.length) details.push({ label: 'Languages', value: c.languages.join(', ') });
+    if (c.tribes?.length) details.push({ label: 'Tribes', value: c.tribes.join(', ') });
+    if (c.jobTitle) details.push({ label: 'Work', value: c.jobTitle });
 
     const filteredInterests = (c.interests || []).filter(i => {
       if (!i) return false;
@@ -937,8 +936,8 @@ class OpenDateApp {
       <article class="profile-card">
         <div class="profile-card-header">
           <div>
-            <div class="card-title">${c.name || 'Anonymous'}, ${c.age || '25'}</div>
-            <div class="card-subtitle">Near ${c.locationLabel || this.locationLabel}</div>
+            <div class="card-title">${safeName}, ${int(c.age, 18, 99, 30)}${active ? ' <span class="online-dot" title="Active this week"></span>' : ''}</div>
+            <div class="card-subtitle">${esc(c.locationLabel || this.locationLabel)}</div>
           </div>
           <div style="display: flex; align-items: center; gap: 8px;">
             ${c.verifiedSelfie ? `<span class="verified-badge">Live Verified</span>` : ''}
@@ -950,7 +949,7 @@ class OpenDateApp {
 
         <div class="photo-slot" id="candidatePhotoSlot" onclick="window.app.handlePhotoSlotClick(event)">
           ${heroPhoto ? `
-            <img id="discoverCandidateImg" src="${heroPhoto}" alt="${c.name || 'Candidate'}" />
+            <img id="discoverCandidateImg" src="${heroPhoto}" alt="${safeName}" loading="eager" decoding="async" onerror="window.app.photoFallback(this)" />
             ${photoCount > 1 ? `
               <div class="photo-progress-bars">
                 ${validPhotos.map((_, i) => `
@@ -978,30 +977,30 @@ class OpenDateApp {
             ${details.map(d => `
               <div class="profile-detail-row">
                 <span class="profile-detail-label">${d.label}</span>
-                <span class="profile-detail-value">${d.value}</span>
+                <span class="profile-detail-value">${esc(d.value)}</span>
               </div>
             `).join('')}
           </div>
         ` : ''}
 
-        ${c.bio ? `<div class="bio-paragraph">${c.bio}</div>` : ''}
+        ${c.bio ? `<div class="bio-paragraph">${esc(c.bio)}</div>` : ''}
 
         ${filteredInterests.length > 0 ? `
           <div class="tags-cluster">
             ${filteredInterests.map(i => {
               const isShared = sharedSet.has(i);
-              return `<span class="pill-tag ${isShared ? 'shared-interest' : ''}">${isShared ? '⭐ ' : ''}${i}</span>`;
+              return `<span class="pill-tag ${isShared ? 'shared-interest' : ''}">${isShared ? '⭐ ' : ''}${esc(i)}</span>`;
             }).join('')}
           </div>
         ` : ''}
 
         ${(c.prompts || []).map((prompt) => `
-          <div class="icebreaker-card" style="cursor: pointer;" onclick="window.app.openLikeModalForTarget(window.app.candidateQueue[0], 'Prompt: ${prompt.q.replace(/'/g, "\\'")}')">
+          <div class="icebreaker-card" style="cursor: pointer;" onclick="window.app.openLikeModalForTarget(window.app.candidateQueue[0], 'Prompt: ${jsArg(prompt.q)}')">
             <div style="display: flex; justify-content: space-between; align-items: center;">
-              <div class="icebreaker-q">${prompt.q}</div>
+              <div class="icebreaker-q">${esc(prompt.q)}</div>
               <span style="font-size: 11px; color: var(--ink-secondary);">Tap to reply</span>
             </div>
-            <div class="icebreaker-a">"${prompt.a}"</div>
+            <div class="icebreaker-a">"${esc(prompt.a)}"</div>
           </div>
         `).join('')}
 
@@ -1033,6 +1032,19 @@ class OpenDateApp {
     document.getElementById('likeBtn')?.addEventListener('click', () => {
       this.openLikeModalForTarget(c, 'Profile');
     });
+  }
+
+  async photoFallback(img) {
+    if (!img || img.dataset.fallbackTried) return;
+    img.dataset.fallbackTried = '1';
+    const rawCandidate = this.candidateQueue[0];
+    const c = Schema.normalizeProfile(rawCandidate);
+    c.pubkey = rawCandidate.pubkey;
+    const idx = this.currentCandidatePhotoIndex;
+    const sha = c.photoMeta?.[idx]?.sha256;
+    if (!sha) return;
+    const url = await window.ChiavabileMedia.localFallback(sha);
+    if (url) img.src = url;
   }
 
   nextPhoto(event) {
@@ -1125,37 +1137,27 @@ class OpenDateApp {
   getDefaultFilters() {
     return {
       ageMin: 18,
-      ageMax: 65,
-      genders: [],
-      intents: [],
+      ageMax: 99,
+      cells: 9,
+      lookingFor: [],
+      position: [],
+      bodyType: [],
       verifiedOnly: false,
-      smoking: 'Any',
-      marijuana: 'Any',
-      drugs: 'Any',
-      alcohol: 'Any',
-      children: 'Any',
-      drive: 'Any',
-      requireSharedInterests: false,
-      interests: []
+      activeOnly: false,
     };
   }
 
   getActiveFilterCount() {
-    let count = 0;
     const f = this.discoverFilters;
     if (!f) return 0;
-    if (f.ageMin > 18 || f.ageMax < 65) count++;
-    if (f.genders && f.genders.length > 0) count++;
-    if (f.intents && f.intents.length > 0) count++;
+    let count = 0;
+    if (f.ageMin > 18 || f.ageMax < 99) count++;
+    if (f.cells === 1) count++;
+    if (f.lookingFor?.length) count++;
+    if (f.position?.length) count++;
+    if (f.bodyType?.length) count++;
     if (f.verifiedOnly) count++;
-    if (f.smoking && f.smoking !== 'Any') count++;
-    if (f.marijuana && f.marijuana !== 'Any') count++;
-    if (f.drugs && f.drugs !== 'Any') count++;
-    if (f.alcohol && f.alcohol !== 'Any') count++;
-    if (f.children && f.children !== 'Any') count++;
-    if (f.drive && f.drive !== 'Any') count++;
-    if (f.requireSharedInterests) count++;
-    if (f.interests && f.interests.length > 0) count++;
+    if (f.activeOnly) count++;
     return count;
   }
 
@@ -1163,59 +1165,13 @@ class OpenDateApp {
     if (!c) return false;
     const f = this.discoverFilters;
     if (!f) return true;
-
-    // 1. Age Range
-    const age = c.age || 25;
-    if (f.ageMin && age < f.ageMin) return false;
-    if (f.ageMax && age > f.ageMax) return false;
-
-    // 2. Gender
-    if (f.genders && f.genders.length > 0) {
-      if (!c.gender || !f.genders.includes(c.gender)) return false;
-    }
-
-    // 3. Relationship Intent
-    if (f.intents && f.intents.length > 0) {
-      const candIntents = c.intents || [];
-      const hasMatch = candIntents.some(i => f.intents.includes(i));
-      if (!hasMatch) return false;
-    }
-
-    // 4. Live Camera Verified
+    const age = c.age || 30;
+    if (age < (f.ageMin || 18) || age > (f.ageMax || 99)) return false;
     if (f.verifiedOnly && !c.verifiedSelfie) return false;
-
-    // 5. Habits & Lifestyle
-    if (f.smoking === 'No' && c.smoking !== 'No') return false;
-    if (f.smoking === 'Yes' && c.smoking === 'No') return false;
-
-    if (f.marijuana === 'No' && c.marijuana !== 'No') return false;
-    if (f.marijuana === 'Yes' && c.marijuana === 'No') return false;
-
-    if (f.drugs === 'No' && c.drugs !== 'No') return false;
-    if (f.drugs === 'Yes' && c.drugs === 'No') return false;
-
-    if (f.alcohol === 'No' && c.alcohol !== 'No') return false;
-    if (f.alcohol === 'Yes' && c.alcohol === 'No') return false;
-
-    if (f.children === 'No kids' && c.children && !c.children.includes("Don't have children")) return false;
-    if (f.children === 'Want kids' && c.children && !c.children.includes('want')) return false;
-
-    if (f.drive === 'Has car' && (!c.drive || !c.drive.includes('have a car'))) return false;
-
-    // 6. Interests
-    if (f.requireSharedInterests && this.myProfile) {
-      const myInterests = new Set(this.myProfile.interests || []);
-      const candInterests = c.interests || [];
-      const shares = candInterests.some(i => myInterests.has(i));
-      if (!shares) return false;
-    }
-
-    if (f.interests && f.interests.length > 0) {
-      const candInterests = c.interests || [];
-      const matchesRequired = f.interests.some(i => candInterests.includes(i));
-      if (!matchesRequired) return false;
-    }
-
+    if (f.activeOnly && (!c.updated_at || Date.now() / 1000 - c.updated_at > 7 * 86400)) return false;
+    if (f.lookingFor?.length && !(c.lookingFor || []).some((item) => f.lookingFor.includes(item))) return false;
+    if (f.position?.length && !f.position.includes(c.position)) return false;
+    if (f.bodyType?.length && !f.bodyType.includes(c.bodyType)) return false;
     return true;
   }
 
@@ -1234,206 +1190,75 @@ class OpenDateApp {
   renderFilterModalContent() {
     const container = document.getElementById('filterModalBody');
     if (!container) return;
-
     const f = this.discoverFilters || this.getDefaultFilters();
-    const opts = this.options || {};
-    const genders = opts.genders || ['Woman', 'Man', 'Non-binary', 'Transfeminine', 'Transmasculine', 'Agender', 'Genderfluid', 'Prefer to self-describe'];
-    const intents = opts.intents || ['Long-term partner', 'Life partner / Marriage', 'Short-term / Casual dating', 'New friends', 'Activity / Hobby partner'];
-    const allInterests = opts.interestsTaxonomy
-      ? Object.values(opts.interestsTaxonomy).flat()
-      : ['Hiking', 'Coffee & Pour-overs', 'Craft Beer & Breweries', 'Board Games', 'Camping', 'Cycling', 'Cooking From Scratch', 'Live Concerts', 'Tacos', 'Reading Fiction', 'Yoga', 'Photography'];
-    const sampleInterests = allInterests.slice(0, 24);
+    const chips = (key, values, single = false) => values.map((value) => `
+      <button type="button" class="filter-chip ${(f[key] || []).includes(value) ? 'selected' : ''}" data-filter="${single ? 'cells' : key}" data-value="${esc(value)}">${esc(value)}</button>
+    `).join('');
 
     container.innerHTML = `
       <div class="filter-section">
-        <div class="filter-section-title">Age Range</div>
-        <div class="filter-section-subtitle">Show candidates within this age bracket</div>
+        <div class="filter-section-title">Age</div>
         <div class="filter-age-row">
-          <div>
-            <label for="filterAgeMin" style="font-size: 11px; color: var(--ink-secondary); display: block; margin-bottom: 2px;">Min Age</label>
-            <input type="number" id="filterAgeMin" class="filter-age-input" min="18" max="99" value="${f.ageMin || 18}" />
-          </div>
-          <span style="color: var(--ink-secondary); font-size: 13px; margin-top: 14px;">to</span>
-          <div>
-            <label for="filterAgeMax" style="font-size: 11px; color: var(--ink-secondary); display: block; margin-bottom: 2px;">Max Age</label>
-            <input type="number" id="filterAgeMax" class="filter-age-input" min="18" max="99" value="${f.ageMax || 65}" />
-          </div>
+          <input type="number" id="filterAgeMin" class="filter-age-input" min="18" max="99" value="${f.ageMin}" aria-label="Minimum age" />
+          <span>to</span>
+          <input type="number" id="filterAgeMax" class="filter-age-input" min="18" max="99" value="${f.ageMax}" aria-label="Maximum age" />
         </div>
       </div>
-
       <div class="filter-section">
-        <div class="filter-section-title">Gender (${(f.genders && f.genders.length) ? f.genders.length + ' selected' : 'Any'})</div>
-        <div class="filter-section-subtitle">Leave unselected to discover all genders</div>
+        <div class="filter-section-title">Area</div>
         <div class="filter-chips-grid">
-          ${genders.map(g => `
-            <button type="button" class="filter-chip ${(f.genders || []).includes(g) ? 'selected' : ''}" onclick="window.app.toggleFilterGender('${g.replace(/'/g, "\\'")}')">
-              ${g}
-            </button>
-          `).join('')}
+          <button type="button" class="filter-chip ${f.cells !== 1 ? 'selected' : ''}" data-filter="cells" data-value="9">This grid and neighbours</button>
+          <button type="button" class="filter-chip ${f.cells === 1 ? 'selected' : ''}" data-filter="cells" data-value="1">This grid only</button>
         </div>
       </div>
-
       <div class="filter-section">
-        <div class="filter-section-title">Relationship Intent (${(f.intents && f.intents.length) ? f.intents.length + ' selected' : 'Any'})</div>
-        <div class="filter-section-subtitle">Select dating goals you are open to</div>
-        <div class="filter-chips-grid">
-          ${intents.map(i => `
-            <button type="button" class="filter-chip ${(f.intents || []).includes(i) ? 'selected' : ''}" onclick="window.app.toggleFilterIntent('${i.replace(/'/g, "\\'")}')">
-              ${i}
-            </button>
-          `).join('')}
-        </div>
+        <div class="filter-section-title">Looking for</div>
+        <div class="filter-chips-grid">${chips('lookingFor', Schema.LOOKING_FOR)}</div>
       </div>
-
       <div class="filter-section">
-        <div class="filter-section-title">Identity &amp; Presence</div>
-        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; margin-top: 4px;">
-          <input type="checkbox" id="filterVerifiedOnly" ${f.verifiedOnly ? 'checked' : ''} />
-          Only show profiles with a Live Camera Verified badge
-        </label>
+        <div class="filter-section-title">Position</div>
+        <div class="filter-chips-grid">${chips('position', Schema.POSITIONS)}</div>
       </div>
-
       <div class="filter-section">
-        <div class="filter-section-title">Lifestyle &amp; Habits</div>
-        <div class="filter-section-subtitle">Filter by substance use, family plans, and transportation</div>
-        
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px;">
-          <div>
-            <label for="filterSmoking" class="form-label" style="font-size: 11.5px;">Tobacco Smoking</label>
-            <select id="filterSmoking" class="filter-select">
-              <option value="Any" ${f.smoking === 'Any' ? 'selected' : ''}>Any</option>
-              <option value="No" ${f.smoking === 'No' ? 'selected' : ''}>Non-smoker only</option>
-              <option value="Yes" ${f.smoking === 'Yes' ? 'selected' : ''}>Smoker</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="filterDrugs" class="form-label" style="font-size: 11.5px;">Recreational Drugs</label>
-            <select id="filterDrugs" class="filter-select">
-              <option value="Any" ${f.drugs === 'Any' ? 'selected' : ''}>Any</option>
-              <option value="No" ${f.drugs === 'No' ? 'selected' : ''}>Non-user only</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="filterMarijuana" class="form-label" style="font-size: 11.5px;">Cannabis / Weed</label>
-            <select id="filterMarijuana" class="filter-select">
-              <option value="Any" ${f.marijuana === 'Any' ? 'selected' : ''}>Any</option>
-              <option value="No" ${f.marijuana === 'No' ? 'selected' : ''}>Non-user only</option>
-              <option value="Yes" ${f.marijuana === 'Yes' ? 'selected' : ''}>User (Sometimes/Yes)</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="filterAlcohol" class="form-label" style="font-size: 11.5px;">Alcohol</label>
-            <select id="filterAlcohol" class="filter-select">
-              <option value="Any" ${f.alcohol === 'Any' ? 'selected' : ''}>Any</option>
-              <option value="No" ${f.alcohol === 'No' ? 'selected' : ''}>Non-drinker only</option>
-              <option value="Yes" ${f.alcohol === 'Yes' ? 'selected' : ''}>Social drinker</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="filterChildren" class="form-label" style="font-size: 11.5px;">Children</label>
-            <select id="filterChildren" class="filter-select">
-              <option value="Any" ${f.children === 'Any' ? 'selected' : ''}>Any</option>
-              <option value="No kids" ${f.children === 'No kids' ? 'selected' : ''}>No children</option>
-              <option value="Want kids" ${f.children === 'Want kids' ? 'selected' : ''}>Wants kids someday</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="filterDrive" class="form-label" style="font-size: 11.5px;">Transportation</label>
-            <select id="filterDrive" class="filter-select">
-              <option value="Any" ${f.drive === 'Any' ? 'selected' : ''}>Any</option>
-              <option value="Has car" ${f.drive === 'Has car' ? 'selected' : ''}>Has a car</option>
-            </select>
-          </div>
-        </div>
+        <div class="filter-section-title">Build</div>
+        <div class="filter-chips-grid">${chips('bodyType', Schema.BODY_TYPES)}</div>
       </div>
-
       <div class="filter-section">
-        <div class="filter-section-title">Interests &amp; Shared Passions</div>
-        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; margin-top: 4px; margin-bottom: 8px;">
-          <input type="checkbox" id="filterRequireShared" ${f.requireSharedInterests ? 'checked' : ''} />
-          Must share at least 1 interest with my profile
-        </label>
-
-        <div class="filter-section-subtitle" style="margin-top: 8px;">Require specific shared interests (${(f.interests || []).length} selected):</div>
-        <div class="filter-chips-grid">
-          ${sampleInterests.map(item => `
-            <button type="button" class="filter-chip ${(f.interests || []).includes(item) ? 'selected' : ''}" onclick="window.app.toggleFilterInterest('${item.replace(/'/g, "\\'")}')">
-              ${item}
-            </button>
-          `).join('')}
-        </div>
+        <label class="check-row"><input type="checkbox" id="filterVerifiedOnly" ${f.verifiedOnly ? 'checked' : ''} /> Camera verified only</label>
+        <label class="check-row"><input type="checkbox" id="filterActiveOnly" ${f.activeOnly ? 'checked' : ''} /> Active in the last 7 days</label>
       </div>
     `;
-  }
 
-  toggleFilterGender(gender) {
-    if (!this.discoverFilters.genders) this.discoverFilters.genders = [];
-    const idx = this.discoverFilters.genders.indexOf(gender);
-    if (idx >= 0) {
-      this.discoverFilters.genders.splice(idx, 1);
-    } else {
-      this.discoverFilters.genders.push(gender);
-    }
-    this.renderFilterModalContent();
-  }
-
-  toggleFilterIntent(intent) {
-    if (!this.discoverFilters.intents) this.discoverFilters.intents = [];
-    const idx = this.discoverFilters.intents.indexOf(intent);
-    if (idx >= 0) {
-      this.discoverFilters.intents.splice(idx, 1);
-    } else {
-      this.discoverFilters.intents.push(intent);
-    }
-    this.renderFilterModalContent();
-  }
-
-  toggleFilterInterest(interest) {
-    if (!this.discoverFilters.interests) this.discoverFilters.interests = [];
-    const idx = this.discoverFilters.interests.indexOf(interest);
-    if (idx >= 0) {
-      this.discoverFilters.interests.splice(idx, 1);
-    } else {
-      this.discoverFilters.interests.push(interest);
-    }
-    this.renderFilterModalContent();
+    container.querySelectorAll('[data-filter]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const key = button.dataset.filter;
+        if (key === 'cells') {
+          this.discoverFilters.cells = Number(button.dataset.value);
+        } else {
+          const list = new Set(this.discoverFilters[key] || []);
+          list.has(button.dataset.value) ? list.delete(button.dataset.value) : list.add(button.dataset.value);
+          this.discoverFilters[key] = [...list];
+        }
+        this.renderFilterModalContent();
+      });
+    });
   }
 
   async applyDiscoverFiltersFromModal() {
     const minEl = document.getElementById('filterAgeMin');
     const maxEl = document.getElementById('filterAgeMax');
     const verifiedEl = document.getElementById('filterVerifiedOnly');
-    const smokingEl = document.getElementById('filterSmoking');
-    const drugsEl = document.getElementById('filterDrugs');
-    const marijuanaEl = document.getElementById('filterMarijuana');
-    const alcoholEl = document.getElementById('filterAlcohol');
-    const childrenEl = document.getElementById('filterChildren');
-    const driveEl = document.getElementById('filterDrive');
-    const sharedEl = document.getElementById('filterRequireShared');
-
-    if (minEl) this.discoverFilters.ageMin = parseInt(minEl.value, 10) || 18;
-    if (maxEl) this.discoverFilters.ageMax = parseInt(maxEl.value, 10) || 65;
+    const activeEl = document.getElementById('filterActiveOnly');
+    if (minEl) this.discoverFilters.ageMin = int(minEl.value, 18, 99, 18);
+    if (maxEl) this.discoverFilters.ageMax = int(maxEl.value, 18, 99, 99);
     if (verifiedEl) this.discoverFilters.verifiedOnly = verifiedEl.checked;
-    if (smokingEl) this.discoverFilters.smoking = smokingEl.value;
-    if (drugsEl) this.discoverFilters.drugs = drugsEl.value;
-    if (marijuanaEl) this.discoverFilters.marijuana = marijuanaEl.value;
-    if (alcoholEl) this.discoverFilters.alcohol = alcoholEl.value;
-    if (childrenEl) this.discoverFilters.children = childrenEl.value;
-    if (driveEl) this.discoverFilters.drive = driveEl.value;
-    if (sharedEl) this.discoverFilters.requireSharedInterests = sharedEl.checked;
-
+    if (activeEl) this.discoverFilters.activeOnly = activeEl.checked;
     const db = window.OpenDateDB || window.DB;
     if (db) await db.set('discover_filters', this.discoverFilters);
-
     document.getElementById('filterModal')?.classList.add('hidden');
     this.applyFiltersToQueue();
     this.renderDiscoverView();
-    this.showToast('Discover filters applied.');
+    this.showToast('Filters applied.');
   }
 
   async resetDiscoverFilters() {
@@ -1474,7 +1299,7 @@ class OpenDateApp {
       type: 'opendate_like',
       targetItem: targetItem,
       note: note || '',
-      senderProfile: this.myProfile
+      senderProfile: Schema.compactProfileForLike(this.myProfile)
     };
 
     try {
@@ -1520,13 +1345,14 @@ class OpenDateApp {
       </div>
       <div style="display: flex; flex-direction: column; gap: 14px;">
         ${likes.map(like => {
-          const p = like.senderProfile || {};
+          const p = Schema.normalizeProfile(like.senderProfile || {});
+          const likeName = esc(p.name || 'Anonymous');
           return `
             <article class="likes-inbox-item" id="like-${like.id}">
               <div class="profile-card-header">
                 <div>
-                  <div class="card-title">${p.name || 'Anonymous'}, ${p.age || '25'}</div>
-                  <div class="card-subtitle">Near ${p.locationLabel || this.locationLabel}</div>
+                  <div class="card-title">${likeName}, ${int(p.age, 18, 99, 30)}</div>
+                  <div class="card-subtitle">${esc(p.locationLabel || this.locationLabel)}</div>
                 </div>
                 ${p.verifiedSelfie ? `<span class="verified-badge">Live Verified</span>` : ''}
               </div>
@@ -1534,23 +1360,23 @@ class OpenDateApp {
               ${like.note ? `
                 <div class="intro-note-bubble">
                   <div style="font-size: 11px; text-transform: uppercase; color: var(--ink-secondary); margin-bottom: 2px;">
-                    Target: ${like.targetItem || 'Profile'}
+                    Target: ${esc(like.targetItem || 'Profile')}
                   </div>
-                  <strong>Intro Note:</strong> "${like.note}"
+                  <strong>Intro Note:</strong> "${esc(like.note)}"
                 </div>
               ` : ''}
 
-              <div class="bio-paragraph">${p.bio || 'No bio provided.'}</div>
+              <div class="bio-paragraph">${esc(p.bio || 'No bio provided.')}</div>
 
               <div class="tags-cluster">
-                ${(p.interests || []).map(i => `<span class="pill-tag">${i}</span>`).join('')}
+                ${(p.tribes || p.interests || []).map(i => `<span class="pill-tag">${esc(i)}</span>`).join('')}
               </div>
 
               <div class="card-actions">
-                <button type="button" class="btn btn-secondary" onclick="window.app.dismissLike('${like.id}')">
+                <button type="button" class="btn btn-secondary" onclick="window.app.dismissLike('${jsArg(like.id)}')">
                   Pass
                 </button>
-                <button type="button" class="btn btn-primary" onclick="window.app.acceptMatch('${like.id}', '${like.senderPubkey}', '${p.name || 'Anonymous'}', ${p.verifiedSelfie ? 'true' : 'false'})">
+                <button type="button" class="btn btn-primary" onclick="window.app.acceptMatch('${jsArg(like.id)}', '${jsArg(like.senderPubkey)}', '${jsArg(p.name || 'Anonymous')}', ${p.verifiedSelfie ? 'true' : 'false'})">
                   Match &amp; Chat
                 </button>
               </div>
@@ -1573,11 +1399,13 @@ class OpenDateApp {
     const db = window.OpenDateDB || window.DB;
     if (db) {
       await db.deleteLike(likeId);
+      const fetched = await window.OpenDateRelay?.fetchProfileByPubkey(partnerPubkey);
+      if (fetched) await db.saveProfile({ ...Schema.normalizeProfile(fetched), pubkey: partnerPubkey });
       await db.saveMessage({
         id: 'msg_' + Date.now(),
         conversationPubkey: partnerPubkey,
         senderPubkey: partnerPubkey,
-        text: 'Hey! Excited to connect on OpenDate.',
+        text: 'Hey! Glad we matched.',
         created_at: Math.floor(Date.now() / 1000)
       });
     }
@@ -1658,15 +1486,15 @@ class OpenDateApp {
 
       <div class="chat-list">
         ${conversations.map(item => `
-          <article class="chat-item" onclick="window.app.openChatThread('${item.partnerPubkey}', '${item.partnerName}', ${item.partnerVerified})">
+          <article class="chat-item" onclick="window.app.openChatThread('${jsArg(item.partnerPubkey)}', '${jsArg(item.partnerName)}', ${item.partnerVerified})">
             <div class="chat-item-main">
-              <div class="chat-avatar">${item.partnerName.slice(0, 1)}</div>
+              <div class="chat-avatar">${esc(item.partnerName.slice(0, 1))}</div>
               <div>
                 <div class="chat-info-name">
-                  <span>${item.partnerName}</span>
+                  <span>${esc(item.partnerName)}</span>
                   ${item.partnerVerified ? `<span class="verified-badge" style="font-size: 9px; padding: 1px 5px;">Verified</span>` : ''}
                 </div>
-                <div class="chat-info-preview">${item.lastMessage}</div>
+                <div class="chat-info-preview">${esc(item.lastMessage)}</div>
               </div>
             </div>
             <div style="font-size: 11px; color: var(--ink-secondary);">
@@ -1701,7 +1529,7 @@ class OpenDateApp {
             <button type="button" class="back-to-chats-btn" onclick="window.app.backToChatsList()" aria-label="Back to match list">&larr;</button>
             <div>
               <div style="font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 6px;">
-                <span>${partner.name}</span>
+                <span>${esc(partner.name)}</span>
                 ${partner.verified ? `<span class="verified-badge" style="font-size: 9px; padding: 1px 5px;">Verified</span>` : ''}
               </div>
               <div style="font-size: 11px; color: var(--ink-secondary);">End-to-End Encrypted</div>
@@ -1740,10 +1568,10 @@ class OpenDateApp {
               <div class="message-row ${isMine ? 'mine' : 'theirs'}">
                 ${isGif ? `
                   <div class="message-gif">
-                    <img src="${gifUrl}" alt="Reaction GIF" />
+                    <img src="${safeImageUrl(gifUrl) || 'icons/block.svg'}" alt="Reaction GIF" loading="lazy" />
                   </div>
                 ` : `
-                  <div class="message-bubble">${m.text}</div>
+                  <div class="message-bubble">${esc(m.text)}</div>
                 `}
                 <div class="message-time">${timeStr}</div>
               </div>
@@ -1909,344 +1737,271 @@ class OpenDateApp {
     const container = document.getElementById('profileContainer');
     if (!container) return;
 
-    const p = this.myProfile || {};
-    const opts = this.options || {};
-    const genders = opts.genders || ['Woman', 'Man', 'Non-binary', 'Transfeminine', 'Transmasculine', 'Agender', 'Genderfluid', 'Prefer to self-describe'];
-    const sexualities = opts.sexualities || ['Straight / Heterosexual', 'Gay', 'Lesbian', 'Bisexual', 'Pansexual', 'Queer', 'Asexual', 'Prefer not to say'];
-    const intentsList = opts.intents || ['Long-term partner', 'Life partner / Marriage', 'Short-term / Casual dating', 'New friends', 'Activity / Hobby partner'];
-    const religions = opts.religions || ['Agnostic', 'Atheist', 'Buddhist', 'Catholic', 'Christian (Protestant / Non-denom)', 'Spiritual (not religious)', 'Prefer not to say'];
-    const childrenList = opts.childrenOptions || ["Don't have children, open / undecided", "Don't have children, want them someday", "Have children, want more"];
-    const driveList = opts.driveOptions || ['Yes, and have a car', 'Yes, but don\'t own a car', 'No (use public transit / bike / walk)'];
-    const yesNo = opts.yesNoSometimes || ['No', 'Sometimes', 'Yes'];
-
-    const userIntents = new Set(p.intents || []);
-    const userInterestedIn = new Set(p.interestedIn || ['Everyone']);
-    const userInterests = new Set(p.interests || []);
-    const photos = p.photos || [];
+    const p = Schema.normalizeProfile(this.myProfile);
+    const photos = p.photos.map(safeImageUrl).filter(Boolean);
+    const mode = this.mediaSettings?.mode || 'defaults';
+    const maxPhotos = mode === 'local' ? Schema.MAX_LOCAL_PHOTOS : Schema.MAX_PHOTOS;
+    const chosen = (list, value) => (list.includes(value) ? 'selected' : '');
+    const chip = (list, key, values) => values.map((value) => `
+      <button type="button" class="chip ${value === p[key] ? 'selected' : ''}" data-single="${key}" data-value="${esc(value)}">${esc(value)}</button>
+    `).join('');
+    const multi = (list, key, values) => values.map((value) => `
+      <button type="button" class="chip ${(p[key] || []).includes(value) ? 'selected' : ''}" data-multi="${key}" data-value="${esc(value)}">${esc(value)}</button>
+    `).join('');
 
     container.innerHTML = `
       <form id="profileForm" class="form-section">
-        <div style="display: flex; justify-content: space-between; align-items: center;">
-          <h2 style="font-size: 17px; font-weight: 700;">Edit Dating Profile</h2>
-          ${p.verifiedSelfie ? `
-            <span class="verified-badge">Live Verified</span>
-          ` : `
-            <button type="button" class="btn btn-secondary" style="font-size: 11px; min-height: 32px; padding: 0 8px;" onclick="window.app.openLiveCameraModal()">
-              Get Live Verified
-            </button>
-          `}
+        <div class="section-head">
+          <h2>My profile</h2>
+          ${p.verifiedSelfie ? '<span class="verified-badge">Camera verified</span>' : `
+            <button type="button" class="btn btn-secondary btn-small" onclick="window.app.openLiveCameraModal()">Camera verify</button>`}
         </div>
+        <p class="fine">Published to public relays. It expires after 30 days unless you save it again.</p>
 
-        <p style="font-size: 12.5px; color: var(--ink-secondary);">
-          Profiles automatically pause after 30 days of inactivity to keep your local dating pool active.
-        </p>
-
-        <!-- PHOTO UPLOADER & POLICY WARNING -->
-        <div class="profile-subgroup">
-          <div class="profile-subgroup-title">Profile Photos (6 Slots)</div>
-          
+        <section class="form-block">
+          <div class="block-head"><h3>Photos</h3><span class="mono">${photos.length}/${maxPhotos}</span></div>
           <div class="policy-banner">
-            <div class="policy-banner-title">
-              <span>⚠️ STRICT PHOTO POLICY: ZERO TOLERANCE</span>
-            </div>
-            <div class="policy-banner-text">
-              Nudity, sexually explicit content, violence, gore, hate symbols, and stolen photos are strictly prohibited. Images are client-side EXIF/GPS scrubbed and scaled before upload.
-            </div>
+            ${mode === 'local'
+              ? 'Local mode: small thumbnails are published. Full photos stay on this device. Up to three photos.'
+              : mode === 'own'
+                ? 'Own server mode: photos upload only to the server in Settings, with optional public mirrors.'
+                : 'Photos are scrubbed of GPS and camera data, then uploaded to public Blossom servers. Nudity is welcome.'}
+            <a href="#/settings">Media settings</a>
           </div>
-
           <div class="photo-grid-container" id="photoGrid">
-            ${[0, 1, 2, 3, 4, 5].map(idx => {
+            ${Array.from({ length: maxPhotos }, (_, idx) => {
               const photoUrl = photos[idx];
-              const isPrimary = (idx === 0);
               return `
-                <div class="photo-grid-slot ${isPrimary ? 'primary-slot' : ''}" onclick="window.app.triggerPhotoUpload(${idx})">
+                <div class="photo-grid-slot ${idx === 0 ? 'primary-slot' : ''}" data-slot="${idx}" role="button" tabindex="0">
                   ${photoUrl ? `
-                    <img src="${photoUrl}" alt="Slot ${idx + 1}" />
-                    <button type="button" class="photo-slot-delete" onclick="event.stopPropagation(); window.app.deletePhoto(${idx});" title="Remove Photo">&times;</button>
+                    <img src="${photoUrl}" alt="Photo ${idx + 1}" loading="lazy" decoding="async" />
+                    <button type="button" class="photo-slot-delete" data-delete="${idx}" title="Remove photo" aria-label="Remove photo ${idx + 1}">&times;</button>
                   ` : `
-                    <div style="font-size: ${isPrimary ? '28px' : '20px'}; opacity: 0.6;">+</div>
-                    <span style="font-size: 11px; color: var(--ink-secondary); margin-top: 2px;">
-                      ${isPrimary ? 'Cover Photo' : `Slot ${idx + 1}`}
-                    </span>
+                    <div class="photo-slot-plus">+</div>
+                    <span class="photo-slot-label">${idx === 0 ? 'Cover' : `#${idx + 1}`}</span>
                   `}
-                  <span class="photo-slot-label">${isPrimary ? 'Cover' : `#${idx + 1}`}</span>
-                </div>
-              `;
+                </div>`;
             }).join('')}
           </div>
-          <input type="file" id="photoFileInput" class="hidden" accept="image/*" />
-        </div>
+          <input type="file" id="photoFileInput" class="hidden" accept="image/jpeg,image/png,image/webp,image/heic" />
+          <p class="fine" id="photoStatus"></p>
+        </section>
 
-        <!-- BASIC ATTRIBUTES -->
-        <div class="profile-subgroup">
-          <div class="profile-subgroup-title">Basic Information</div>
-
+        <section class="form-block">
+          <h3>Basics</h3>
           <div class="form-group">
-            <label for="profName" class="form-label">First Name</label>
-            <input type="text" id="profName" class="form-input" value="${p.name || ''}" placeholder="Your first name" required />
+            <label class="form-label" for="profName">Name</label>
+            <input class="form-input" id="profName" maxlength="30" value="${esc(p.name)}" required autocomplete="nickname" />
           </div>
-
-          <div class="form-group">
-            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
-              <label for="profLocation" class="form-label" style="margin: 0;">Profile Home Location</label>
-              <button type="button" class="btn btn-secondary" style="font-size: 11px; min-height: 24px; padding: 2px 8px;" onclick="window.app.detectProfileLocation()">
-                Use Device GPS
-              </button>
-            </div>
-            <input type="text" id="profLocation" class="form-input" value="${p.locationLabel || ''}" placeholder="e.g. Richmond, VA or 23220" />
-            <span style="font-size: 11.5px; color: var(--ink-secondary); display: block; margin-top: 4px;">
-              Where your profile lives. Independent of your Discover search region.
-            </span>
-          </div>
-
-          <div style="display: flex; gap: 10px;">
-            <div class="form-group" style="flex: 1;">
-              <label for="profAge" class="form-label">Your Age</label>
-              <input type="number" id="profAge" class="form-input" value="${p.age || 26}" min="18" max="99" />
-            </div>
-            <div class="form-group" style="flex: 1;">
-              <label for="profAgeMin" class="form-label">Match Age Min</label>
-              <input type="number" id="profAgeMin" class="form-input" value="${p.ageMin || 21}" min="18" max="99" />
-            </div>
-            <div class="form-group" style="flex: 1;">
-              <label for="profAgeMax" class="form-label">Match Age Max</label>
-              <input type="number" id="profAgeMax" class="form-input" value="${p.ageMax || 36}" min="18" max="99" />
-            </div>
-          </div>
-
-          <div style="display: flex; gap: 10px;">
-            <div class="form-group" style="flex: 1;">
-              <label for="profGender" class="form-label">Gender</label>
-              <select id="profGender" class="form-select">
-                ${genders.map(g => `<option value="${g}" ${p.gender === g ? 'selected' : ''}>${g}</option>`).join('')}
-              </select>
-            </div>
-            <div class="form-group" style="flex: 1;">
-              <label for="profSexuality" class="form-label">Sexuality</label>
-              <select id="profSexuality" class="form-select">
-                ${sexualities.map(s => `<option value="${s}" ${p.sexuality === s ? 'selected' : ''}>${s}</option>`).join('')}
-              </select>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Interested In (Who should see you)</label>
-            <div class="chip-cluster">
-              ${['Women', 'Men', 'Non-binary', 'Everyone'].map(g => `
-                <button type="button" class="chip-btn ${userInterestedIn.has(g) ? 'selected' : ''}" onclick="window.app.toggleInterestedIn('${g}')">
-                  ${g}
-                </button>
-              `).join('')}
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Relationship Intent</label>
-            <div class="chip-cluster">
-              ${intentsList.map(it => `
-                <button type="button" class="chip-btn ${userIntents.has(it) ? 'selected' : ''}" onclick="window.app.toggleIntent('${it}')">
-                  ${it}
-                </button>
-              `).join('')}
-            </div>
-          </div>
-        </div>
-
-        <!-- DETAILS & LIFESTYLE HABITS -->
-        <div class="profile-subgroup">
-          <div class="profile-subgroup-title">Lifestyle &amp; Habits</div>
-
-          <div style="display: flex; gap: 10px;">
-            <div class="form-group" style="flex: 1;">
-              <label for="profHeight" class="form-label">Height</label>
-              <input type="text" id="profHeight" class="form-input" value="${p.height || ''}" placeholder="e.g. 5'9 (175 cm)" />
-            </div>
-            <div class="form-group" style="flex: 1;">
-              <label for="profReligion" class="form-label">Faith / Spirituality</label>
-              <select id="profReligion" class="form-select">
-                ${religions.map(r => `<option value="${r}" ${p.religion === r ? 'selected' : ''}>${r}</option>`).join('')}
-              </select>
-            </div>
-          </div>
-
-          <div style="display: flex; gap: 10px;">
-            <div class="form-group" style="flex: 1;">
-              <label for="profChildren" class="form-label">Children</label>
-              <select id="profChildren" class="form-select">
-                ${childrenList.map(c => `<option value="${c}" ${p.children === c ? 'selected' : ''}>${c}</option>`).join('')}
-              </select>
-            </div>
-            <div class="form-group" style="flex: 1;">
-              <label for="profDrive" class="form-label">Transportation</label>
-              <select id="profDrive" class="form-select">
-                ${driveList.map(d => `<option value="${d}" ${p.drive === d ? 'selected' : ''}>${d}</option>`).join('')}
-              </select>
-            </div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;">
+          <div class="form-row">
             <div class="form-group">
-              <label for="profSmoking" class="form-label">Tobacco</label>
-              <select id="profSmoking" class="form-select">
-                ${yesNo.map(yn => `<option value="${yn}" ${p.smoking === yn ? 'selected' : ''}>${yn}</option>`).join('')}
-              </select>
+              <label class="form-label" for="profAge">Age</label>
+              <input class="form-input" id="profAge" type="number" min="18" max="99" value="${p.age}" inputmode="numeric" />
             </div>
             <div class="form-group">
-              <label for="profMarijuana" class="form-label">Cannabis</label>
-              <select id="profMarijuana" class="form-select">
-                ${yesNo.map(yn => `<option value="${yn}" ${p.marijuana === yn ? 'selected' : ''}>${yn}</option>`).join('')}
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="profAlcohol" class="form-label">Alcohol</label>
-              <select id="profAlcohol" class="form-select">
-                ${yesNo.map(yn => `<option value="${yn}" ${p.alcohol === yn ? 'selected' : ''}>${yn}</option>`).join('')}
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="profDrugs" class="form-label">Drugs</label>
-              <select id="profDrugs" class="form-select">
-                ${yesNo.map(yn => `<option value="${yn}" ${p.drugs === yn ? 'selected' : ''}>${yn}</option>`).join('')}
-              </select>
+              <label class="form-label" for="profHeight">Height, cm</label>
+              <input class="form-input" id="profHeight" type="number" min="140" max="220" value="${p.heightCm || ''}" inputmode="numeric" placeholder="180" />
             </div>
           </div>
-
           <div class="form-group">
-            <label for="profJob" class="form-label">Occupation / Work</label>
-            <input type="text" id="profJob" class="form-input" value="${p.jobTitle || ''}" placeholder="e.g. Architect, Teacher" />
-          </div>
-
-          <div class="form-group">
-            <label for="profBio" class="form-label">Bio (About You)</label>
-            <textarea id="profBio" class="form-textarea" rows="3" placeholder="Write a few honest sentences about yourself...">${p.bio || ''}</textarea>
-          </div>
-        </div>
-
-        <!-- 60+ CATEGORIZED INTERESTS SELECTOR -->
-        <div class="profile-subgroup">
-          <div class="profile-subgroup-title">Interests &amp; Hobbies (${userInterests.size} selected)</div>
-          <div style="font-size: 12px; color: var(--ink-secondary);">
-            Shared interests with candidates will be highlighted automatically when discovering singles.
-          </div>
-
-          ${Object.entries(opts.interestsTaxonomy || {}).map(([category, items]) => `
-            <div class="interest-category-group">
-              <div class="interest-category-title">${category}</div>
-              <div class="chip-cluster">
-                ${items.map(item => `
-                  <button type="button" class="chip-btn ${userInterests.has(item) ? 'selected' : ''}" onclick="window.app.toggleInterest('${item.replace(/'/g, "\\'")}')">
-                    ${item}
-                  </button>
-                `).join('')}
-              </div>
+            <label class="form-label" for="profLocation">Home city</label>
+            <div class="inline-field">
+              <input class="form-input" id="profLocation" value="${esc(p.locationLabel)}" placeholder="Roma" />
+              <button type="button" class="btn btn-secondary btn-small" id="profGps">GPS</button>
             </div>
-          `).join('')}
-        </div>
-
-        <!-- ICEBREAKER PROMPTS -->
-        <div class="profile-subgroup">
-          <div class="profile-subgroup-title">Icebreaker Prompts (Answer up to 2)</div>
-          <div style="font-size: 12px; color: var(--ink-secondary);">
-            Candidates can reply directly to these questions with an intro note.
+            <span class="fine">Only a coarse neighbourhood grid is published.</span>
           </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label" for="profAgeMin">Match age from</label><input class="form-input" id="profAgeMin" type="number" min="18" max="99" value="${p.ageMin}" /></div>
+            <div class="form-group"><label class="form-label" for="profAgeMax">to</label><input class="form-input" id="profAgeMax" type="number" min="18" max="99" value="${p.ageMax}" /></div>
+          </div>
+        </section>
 
-          ${[0, 1].map(idx => {
-            const current = (p.prompts && p.prompts[idx]) || { q: opts.icebreakerPrompts?.[idx] || '', a: '' };
+        <section class="form-block">
+          <h3>Body</h3>
+          <div class="form-group"><span class="form-label">Build</span><div class="chips">${chip('bodyType', 'bodyType', Schema.BODY_TYPES)}</div></div>
+          <div class="form-group"><span class="form-label">Position</span><div class="chips">${chip('position', 'position', Schema.POSITIONS)}</div></div>
+          <div class="form-group"><span class="form-label">Endowment</span><div class="chips">${chip('endowment', 'endowment', Schema.ENDOWMENT)}</div></div>
+          <div class="form-group"><span class="form-label">Relationship</span><div class="chips">${chip('relationship', 'relationship', Schema.RELATIONSHIP)}</div></div>
+        </section>
+
+        <section class="form-block">
+          <h3>Looking for</h3>
+          <div class="chips">${multi('lookingFor', 'lookingFor', Schema.LOOKING_FOR)}</div>
+        </section>
+
+        <section class="form-block">
+          <h3>Sexual health</h3>
+          <div class="form-group"><span class="form-label">HIV status</span><div class="chips">${chip('hivStatus', 'hivStatus', Schema.HIV_STATUS)}</div></div>
+          <div class="form-group"><span class="form-label">Last tested</span><div class="chips">${chip('tested', 'tested', Schema.TESTED)}</div></div>
+          <div class="form-group"><span class="form-label">PrEP</span><div class="chips">${chip('prep', 'prep', Schema.PREP)}</div></div>
+          <div class="form-group"><span class="form-label">Condoms</span><div class="chips">${chip('condoms', 'condoms', Schema.YES_NO)}</div></div>
+        </section>
+
+        <section class="form-block">
+          <h3>About</h3>
+          <div class="form-group"><span class="form-label">Tribes</span><div class="chips">${multi('tribes', 'tribes', Schema.TRIBES)}</div></div>
+          <div class="form-group"><span class="form-label">Languages</span><div class="chips">${multi('languages', 'languages', Schema.LANGUAGES)}</div></div>
+          <div class="form-group">
+            <label class="form-label" for="profJob">Work</label>
+            <input class="form-input" id="profJob" maxlength="60" value="${esc(p.jobTitle)}" placeholder="Architect, teacher, student" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="profBio">Bio <span id="bioCount" class="mono">${p.bio.length}/500</span></label>
+            <textarea class="form-textarea" id="profBio" rows="4" maxlength="500" placeholder="A few honest sentences.">${esc(p.bio)}</textarea>
+          </div>
+          ${[0, 1].map((idx) => {
+            const prompt = p.prompts[idx] || { q: '', a: '' };
             return `
-              <div class="form-group" style="margin-top: 8px;">
-                <label for="promptQ_${idx}" class="form-label">Prompt Question #${idx + 1}</label>
-                <select id="promptQ_${idx}" class="form-select">
-                  ${(opts.icebreakerPrompts || []).map(q => `<option value="${q}" ${current.q === q ? 'selected' : ''}>${q}</option>`).join('')}
+              <div class="prompt-edit">
+                <select class="form-select" id="promptQ_${idx}" aria-label="Prompt ${idx + 1}">
+                  <option value="">Add a prompt</option>
+                  ${['A perfect Sunday', 'The way to my heart', 'Ask me about', 'My type', 'First date idea', 'On a free evening']
+                    .map((q) => `<option ${q === prompt.q ? 'selected' : ''}>${q}</option>`).join('')}
                 </select>
-                <textarea id="promptA_${idx}" class="form-textarea" rows="2" placeholder="Your thoughtful answer..." style="margin-top: 4px;">${current.a || ''}</textarea>
-              </div>
-            `;
+                <input class="form-input" id="promptA_${idx}" maxlength="200" value="${esc(prompt.a)}" placeholder="Your answer" />
+              </div>`;
           }).join('')}
-        </div>
+        </section>
 
-        <!-- PAUSE MODE -->
-        <div class="form-group">
-          <label class="form-label">Profile Pause Mode</label>
-          <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer;">
-            <input type="checkbox" id="profPaused" ${p.paused ? 'checked' : ''} />
-            Pause discovery (hide my profile from new people while keeping active chats)
-          </label>
+        <label class="check-row"><input type="checkbox" id="profPaused" ${p.paused ? 'checked' : ''} /> Pause my profile</label>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Save and publish</button>
         </div>
-
-        <button type="submit" class="btn btn-primary" style="margin-top: 10px; width: 100%;">
-          Save &amp; Publish Profile
-        </button>
+        <p class="fine" id="profileErrors" role="alert"></p>
       </form>
     `;
 
-    document.getElementById('profileForm')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
+    const grid = document.getElementById('photoGrid');
+    grid?.addEventListener('click', (event) => {
+      const del = event.target.closest('[data-delete]');
+      if (del) {
+        event.stopPropagation();
+        this.deletePhoto(Number(del.dataset.delete));
+        return;
+      }
+      const slot = event.target.closest('[data-slot]');
+      if (slot) this.triggerPhotoUpload(Number(slot.dataset.slot));
+    });
+    grid?.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      const slot = event.target.closest('[data-slot]');
+      if (!slot) return;
+      event.preventDefault();
+      this.triggerPhotoUpload(Number(slot.dataset.slot));
+    });
+
+    container.querySelectorAll('[data-single]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const key = button.dataset.single;
+        this.syncFormDraft();
+        this.myProfile[key] = this.myProfile[key] === button.dataset.value ? '' : button.dataset.value;
+        this.renderProfileView();
+      });
+    });
+    container.querySelectorAll('[data-multi]').forEach((button) => {
+      button.addEventListener('click', () => {
+        this.syncFormDraft();
+        const key = button.dataset.multi;
+        const list = new Set(this.myProfile[key] || []);
+        list.has(button.dataset.value) ? list.delete(button.dataset.value) : list.add(button.dataset.value);
+        this.myProfile[key] = [...list];
+        this.renderProfileView();
+      });
+    });
+
+    document.getElementById('profGps')?.addEventListener('click', () => this.detectProfileLocation());
+    document.getElementById('profBio')?.addEventListener('input', (event) => {
+      document.getElementById('bioCount').textContent = `${event.target.value.length}/500`;
+    });
+    document.getElementById('profileForm')?.addEventListener('submit', (event) => {
+      event.preventDefault();
       this.saveProfileFromForm();
     });
   }
 
-  async saveProfileFromForm() {
-    const p = this.myProfile;
-    p.name = document.getElementById('profName').value.trim();
-    p.age = parseInt(document.getElementById('profAge').value, 10);
-    p.ageMin = parseInt(document.getElementById('profAgeMin').value, 10);
-    p.ageMax = parseInt(document.getElementById('profAgeMax').value, 10);
-    p.gender = document.getElementById('profGender').value;
-    p.sexuality = document.getElementById('profSexuality').value;
-    p.height = document.getElementById('profHeight').value.trim();
-    p.religion = document.getElementById('profReligion').value;
-    p.children = document.getElementById('profChildren').value;
-    p.drive = document.getElementById('profDrive').value;
-    p.smoking = document.getElementById('profSmoking').value;
-    p.marijuana = document.getElementById('profMarijuana').value;
-    p.alcohol = document.getElementById('profAlcohol').value;
-    p.drugs = document.getElementById('profDrugs').value;
-    p.jobTitle = document.getElementById('profJob').value.trim();
-    p.bio = document.getElementById('profBio').value.trim();
-    p.paused = document.getElementById('profPaused').checked;
+  syncFormDraft() {
+    const value = (id) => document.getElementById(id)?.value ?? "";
+    if (!document.getElementById("profName")) return;
+    this.myProfile.name = value("profName").trim();
+    this.myProfile.age = int(value("profAge"), 18, 99, 30);
+    this.myProfile.ageMin = int(value("profAgeMin"), 18, 99, 18);
+    this.myProfile.ageMax = int(value("profAgeMax"), 18, 99, 99);
+    this.myProfile.heightCm = int(value("profHeight"), 0, 220, 0);
+    this.myProfile.jobTitle = value("profJob").trim();
+    this.myProfile.bio = value("profBio");
+    this.myProfile.locationLabel = value("profLocation").trim();
+    this.myProfile.paused = Boolean(document.getElementById("profPaused")?.checked);
+    this.myProfile.prompts = [0, 1].map((idx) => ({
+      q: document.getElementById(`promptQ_${idx}`)?.value || "",
+      a: (document.getElementById(`promptA_${idx}`)?.value || "").trim(),
+    })).filter((prompt) => prompt.q && prompt.a);
+  }
 
-    p.prompts = [];
-    for (let idx = 0; idx < 2; idx++) {
-      const qEl = document.getElementById(`promptQ_${idx}`);
-      const aEl = document.getElementById(`promptA_${idx}`);
-      if (qEl && aEl && aEl.value.trim()) {
-        p.prompts.push({ q: qEl.value, a: aEl.value.trim() });
+  async saveProfileFromForm() {
+    const value = (id) => document.getElementById(id)?.value?.trim() ?? "";
+    const p = this.myProfile = Schema.normalizeProfile({
+      ...this.myProfile,
+      name: value('profName'),
+      age: int(value('profAge'), 18, 99, 30),
+      ageMin: int(value('profAgeMin'), 18, 99, 18),
+      ageMax: int(value('profAgeMax'), 18, 99, 99),
+      heightCm: int(value('profHeight'), 0, 220, 0),
+      jobTitle: value('profJob'),
+      bio: value('profBio'),
+      paused: Boolean(document.getElementById('profPaused')?.checked),
+      prompts: [0, 1].map((idx) => ({
+        q: document.getElementById(`promptQ_${idx}`)?.value || "",
+        a: value(`promptA_${idx}`),
+      })).filter((prompt) => prompt.q && prompt.a),
+    });
+    if (p.ageMax < p.ageMin) p.ageMax = p.ageMin;
+
+    const locInput = value('profLocation');
+    if (locInput && locInput !== p.locationLabel) {
+      const geo = window.OpenDateGeo || window.Geo;
+      const res = geo ? await geo.searchLocation(locInput) : null;
+      if (res) {
+        p.locationLabel = res.label;
+        p.geohash = res.geohash;
+      } else {
+        p.locationLabel = locInput;
       }
     }
+    if (!p.geohash) {
+      p.geohash = this.currentGeohash;
+      p.locationLabel = p.locationLabel || this.locationLabel;
+    }
 
-    const locInput = document.getElementById('profLocation');
-    if (locInput) {
-      const enteredLoc = locInput.value.trim();
-      if (enteredLoc && enteredLoc !== p.locationLabel) {
-        const geo = window.OpenDateGeo || window.Geo;
-        if (geo) {
-          const res = await geo.searchLocation(enteredLoc);
-          if (res) {
-            p.locationLabel = res.label;
-            p.geohash = res.geohash;
-          } else {
-            p.locationLabel = enteredLoc;
-          }
-        } else {
-          p.locationLabel = enteredLoc;
-        }
-      } else if (!p.geohash) {
-        p.geohash = this.currentGeohash || 'dqb8';
-        p.locationLabel = p.locationLabel || this.locationLabel || 'Charlottesville, VA';
-      }
+    const errors = Schema.validateProfile(p);
+    const mediaError = document.getElementById('profileErrors');
+    if (errors.length) {
+      if (mediaError) mediaError.textContent = errors.join(' ');
+      this.showToast(errors[0]);
+      return;
+    }
+    if (this.mediaSettings?.mode === 'own' && !MediaSettings.normalizeServer(this.mediaSettings.ownServer) && p.photos.some((url) => !Schema.isLocalPhoto(url))) {
+      this.showToast('Set your own media server in Settings first.');
+      return;
     }
 
     p.updated_at = Math.floor(Date.now() / 1000);
-
     const db = window.OpenDateDB || window.DB;
-    if (db) await db.set('my_profile', this.myProfile);
+    if (db) await db.set('my_profile', p);
 
     const relay = window.OpenDateRelay || window.RelayEngine;
-    if (relay && this.identity && this.identity.secretKey) {
-      await relay.publishProfile(this.myProfile, p.geohash || this.currentGeohash, this.identity.secretKey);
+    if (relay && this.identity?.secretKey) {
+      const { profile, dropped, bytes } = Schema.trimForPublish(p);
+      if (bytes > Schema.PUBLISH_BUDGET) {
+        if (mediaError) mediaError.textContent = 'Profile is too large for the relays. Switch to a media server or remove photos.';
+        this.showToast('Profile too large to publish.');
+        return;
+      }
+      await relay.publishProfile(profile, p.geohash, this.identity.secretKey);
+      if (dropped.length) this.showToast(`Published without ${dropped.length} local photo${dropped.length > 1 ? 's' : ''}: relay size limit.`);
+      else this.showToast('Profile published.');
     }
-
-    this.showToast('Profile saved & published to relays.');
+    if (mediaError) mediaError.textContent = '';
   }
 
   async detectProfileLocation() {
@@ -2275,54 +2030,90 @@ class OpenDateApp {
     }
   }
 
+  async addPhotoBlob(blob, sha256Hex, width, height, slotIndex, settings) {
+    const media = window.OpenDateMedia;
+    const db = window.OpenDateDB;
+    await db.putBlob(sha256Hex, blob, { width, height, bytes: blob.size });
+    let url = "";
+    let local = false;
+    if (settings.mode === "local") {
+      url = await media.makeLocalThumb(blob);
+      local = true;
+    } else {
+      const uploaded = await media.uploadBlob(blob, sha256Hex, this.identity?.secretKey, settings);
+      if (uploaded.length) url = uploaded[0].url;
+      else { url = await media.makeLocalThumb(blob); local = true; }
+    }
+    this.myProfile.photos ||= [];
+    this.myProfile.photoMeta ||= [];
+    this.myProfile.photos[slotIndex] = url;
+    this.myProfile.photoMeta[slotIndex] = {
+      sha256: sha256Hex, local, w: width, h: height, bytes: blob.size,
+      server: local ? "" : new URL(url).origin,
+    };
+    await db.set("my_profile", this.myProfile);
+    return { local };
+  }
+
   triggerPhotoUpload(slotIndex) {
+    this.syncFormDraft();
     const fileInput = document.getElementById('photoFileInput');
     if (!fileInput) return;
 
-    fileInput.onchange = async (e) => {
-      const file = e.target.files && e.target.files[0];
+    fileInput.onchange = async (event) => {
+      const file = event.target.files?.[0];
+      fileInput.value = '';
       if (!file) return;
 
-      this.showToast('Scrubbing EXIF metadata & scaling image...');
+      const settings = await MediaSettings.getMediaSettings();
+      this.mediaSettings = settings;
+      const media = window.OpenDateMedia;
+      const status = document.getElementById('photoStatus');
+      const setStatus = (text) => { if (status) status.textContent = text; };
 
-      const media = window.OpenDateMedia || window.MediaEngine;
-      if (!media) return;
+      if (settings.mode === 'local' && (this.myProfile.photos || []).length >= Schema.MAX_LOCAL_PHOTOS) {
+        this.showToast(`Local mode holds ${Schema.MAX_LOCAL_PHOTOS} photos. Add a media server for more.`);
+        return;
+      }
+      if (settings.mode === 'own' && !MediaSettings.normalizeServer(settings.ownServer)) {
+        this.showToast('Set your own media server in Settings first.');
+        return;
+      }
 
+      setStatus('Scrubbing metadata...');
       try {
-        const { blob, dataUrl, sha256Hex } = await media.scrubExifAndCompress(file, 1080, 0.82);
-
-        const finalUrl = await media.uploadToBlossom(
-          blob,
-          sha256Hex,
-          this.identity?.secretKey,
-          dataUrl
-        );
-
-        if (!this.myProfile.photos) this.myProfile.photos = [];
-        this.myProfile.photos[slotIndex] = finalUrl;
-
-        const db = window.OpenDateDB || window.DB;
-        if (db) await db.set('my_profile', this.myProfile);
-
-        this.showToast(`Photo ${slotIndex + 1} added.`);
+        await media.requestPersistence();
+        const { blob, sha256Hex, width, height } = await media.scrubExifAndCompress(file);
+        setStatus(settings.mode === 'local' ? 'Building thumbnail...' : 'Uploading...');
+        const { local } = await this.addPhotoBlob(blob, sha256Hex, width, height, slotIndex, settings);
+        setStatus('');
+        this.showToast(local ? 'Photo kept on this device.' : 'Photo uploaded.');
         this.renderProfileView();
       } catch (err) {
         console.error('Photo processing error:', err);
-        this.showToast('Error uploading photo: ' + err.message);
+        setStatus('');
+        this.showToast(err.message || 'Could not add that photo.');
       }
     };
 
     fileInput.click();
   }
 
-  deletePhoto(slotIndex) {
-    if (this.myProfile && this.myProfile.photos) {
-      this.myProfile.photos.splice(slotIndex, 1);
-      const db = window.OpenDateDB || window.DB;
-      if (db) db.set('my_profile', this.myProfile);
-      this.showToast('Photo removed.');
-      this.renderProfileView();
+  async deletePhoto(slotIndex) {
+    this.syncFormDraft();
+    const url = this.myProfile?.photos?.[slotIndex];
+    const meta = this.myProfile?.photoMeta?.[slotIndex];
+    if (!url) return;
+    this.myProfile.photos.splice(slotIndex, 1);
+    this.myProfile.photoMeta?.splice(slotIndex, 1);
+    const db = window.OpenDateDB;
+    if (db) {
+      if (meta?.sha256) await db.deleteBlob(meta.sha256);
+      await db.set('my_profile', this.myProfile);
     }
+    if (meta?.sha256 && !meta.local) window.OpenDateMedia.deleteRemote(url, meta.sha256, this.identity?.secretKey);
+    this.showToast('Photo removed.');
+    this.renderProfileView();
   }
 
   toggleInterestedIn(gender) {
@@ -2365,126 +2156,220 @@ class OpenDateApp {
     if (!this.identity) {
       const crypto = window.OpenDateCrypto || window.CryptoEngine;
       if (crypto && window.NostrTools) {
-        try {
-          this.identity = await crypto.getOrCreateIdentity();
-        } catch (e) {
-          console.warn('Identity derivation error:', e);
-        }
+        try { this.identity = await crypto.getOrCreateIdentity(); } catch {}
       }
     }
 
     const npub = this.identity?.npub || '';
     const nsec = this.identity?.nsec || '';
+    const media = this.mediaSettings || MediaSettings.defaultMediaSettings();
+    const relay = window.OpenDateRelay;
+    const relays = (relay?.relays() || []).join('\n');
+    const persisted = navigator.storage?.persisted ? await navigator.storage.persisted() : false;
+    const blobs = await (window.OpenDateDB?.getAllBlobs() || []);
+    const localBytes = blobs.reduce((sum, item) => sum + (item.bytes || item.blob?.size || 0), 0);
+    const radio = (mode, label, text) => `
+      <label class="radio-card">
+        <input type="radio" name="mediaMode" value="${mode}" ${media.mode === mode ? 'checked' : ''} />
+        <span><b>${label}</b><small>${text}</small></span>
+      </label>`;
 
     container.innerHTML = `
       <div class="form-section">
-        <h2 style="font-size: 16px; font-weight: 700;">Account Security &amp; Backup</h2>
-        <p style="font-size: 12.5px; color: var(--ink-secondary);">
-          Your account is stored safely on your device and backed up to your browser password manager (iCloud Keychain or Google Password Manager).
-        </p>
+        <h2>Settings</h2>
 
-        <div class="form-group">
-          <label class="form-label">Public Account ID</label>
-          <input type="text" class="form-input" value="${npub}" readonly />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Private Recovery Key</label>
-          <input type="password" id="nsecDisplay" class="form-input" value="${nsec}" readonly />
-          <button type="button" class="btn btn-secondary" style="margin-top: 4px; font-size: 12px; min-height: 36px;" onclick="window.app.toggleNsecVisibility()">
-            Reveal / Hide Recovery Key
-          </button>
-        </div>
-
-        <hr style="border: 0; border-top: 1px solid var(--border-default); margin: 8px 0;" />
-
-        <h3 style="font-size: 14px; font-weight: 700;">Mobile Login &amp; QR Sync</h3>
-        <p style="font-size: 12.5px; color: var(--ink-secondary);">
-          Scan this QR code with your phone camera to log in and sync your account on mobile.
-        </p>
-        <div style="margin-top: 6px;">
-          <button type="button" class="btn btn-secondary" id="toggleQrBtn" style="font-size: 12px; min-height: 36px;" onclick="window.app.toggleMobileLoginQr()">
-            ${this.isQrVisible ? 'Hide Login QR Code' : 'Show Login QR Code'}
-          </button>
-          <div id="mobileQrWrapper" class="${this.isQrVisible ? '' : 'hidden'}" style="margin-top: 12px; text-align: center;">
-            <div style="display: inline-block; background: #ffffff; padding: 14px; border-radius: 8px; border: 1px solid var(--border-default);">
-              <div id="mobileLoginQrCode"></div>
-            </div>
-            <div style="margin-top: 8px; display: flex; gap: 8px; justify-content: center;">
-              <button type="button" class="btn btn-secondary" style="font-size: 12px; min-height: 34px;" onclick="window.app.copyMobileLoginLink()">
-                Copy Mobile Sync Link
-              </button>
-            </div>
-            <p style="font-size: 11.5px; color: var(--ink-secondary); margin-top: 6px;">
-              Keep this QR code private. Anyone who scans it gains full access to your account.
-            </p>
+        <section class="form-block">
+          <h3>Photo hosting</h3>
+          <p class="fine">Every photo is scrubbed and kept on this device first. Choose where the published copy lives.</p>
+          <div class="radio-stack">
+            ${radio('defaults', 'Public Blossom servers', 'Works now, no setup. Primal and nostr.build hold the copy.')}
+            ${radio('own', 'My own server', 'Uploads only to your Blossom server. You can still mirror to the public defaults.')}
+            ${radio('local', 'This device only', 'No upload. A small thumbnail is published; full photos stay here.')}
           </div>
-        </div>
-
-        <hr style="border: 0; border-top: 1px solid var(--border-default); margin: 8px 0;" />
-
-        <h3 style="font-size: 14px; font-weight: 700;">Data Backup &amp; Portability</h3>
-        <p style="font-size: 12.5px; color: var(--ink-secondary);">
-          Export all profile info, keys, matches, likes, chat messages, and filters to a single JSON backup file. Protects against browser cache resets.
-        </p>
-        <div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap;">
-          <button type="button" class="btn btn-primary" style="flex: 1; min-width: 140px; font-size: 12.5px;" onclick="window.app.exportDataBackup()">
-            Export Backup (.json)
-          </button>
-          <button type="button" class="btn btn-secondary" style="flex: 1; min-width: 140px; font-size: 12.5px;" onclick="document.getElementById('backupFileInput').click()">
-            Import Backup (.json)
-          </button>
-          <input type="file" id="backupFileInput" accept=".json,application/json" class="hidden" onchange="window.app.handleBackupImport(event)" />
-        </div>
-
-        <hr style="border: 0; border-top: 1px solid var(--border-default); margin: 8px 0;" />
-
-        <h3 style="font-size: 14px; font-weight: 700;">Live Camera Verification</h3>
-        <p style="font-size: 12.5px; color: var(--ink-secondary);">
-          Verify your physical presence using your device camera to earn the verified badge.
-        </p>
-
-        <div style="margin-top: 6px;">
-          ${this.myProfile?.verifiedSelfie ? `
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span class="verified-badge">Live Camera Verified</span>
-              <span style="font-size: 12px; color: var(--status-verified-text);">Active on your profile</span>
+          <div class="form-group">
+            <label class="form-label" for="ownServer">Own media server</label>
+            <div class="inline-field">
+              <input class="form-input" id="ownServer" value="${esc(media.ownServer)}" placeholder="https://media.example.com" inputmode="url" />
+              <button type="button" class="btn btn-secondary btn-small" id="testMediaServer">Test</button>
             </div>
-          ` : `
-            <button type="button" class="btn btn-secondary" onclick="window.app.openLiveCameraModal()">
-              Take Live Verification Selfie
-            </button>
-          `}
-        </div>
+            <span class="fine">A Blossom BUD-01 server. A self-host kit is in the <a href="host.html">host guide</a>.</span>
+          </div>
+          <label class="check-row"><input type="checkbox" id="mirrorDefaults" ${media.mirrorToDefaults ? 'checked' : ''} /> Also mirror uploads to the public defaults</label>
+          <p class="fine" id="mediaStatus" role="status"></p>
+        </section>
 
-        <hr style="border: 0; border-top: 1px solid var(--border-default); margin: 8px 0;" />
+        <section class="form-block">
+          <h3>Relays</h3>
+          <p class="fine">One WebSocket per line. Three or more, and at least one high-capacity relay. Relays see your public profile and encrypted envelopes.</p>
+          <textarea class="form-textarea" id="relayList" rows="4" spellcheck="false" aria-label="Relay list, one per line">${esc(relays)}</textarea>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary btn-small" id="checkRelays">Check connections</button>
+            <button type="button" class="btn btn-primary btn-small" id="saveRelays">Save relays</button>
+          </div>
+          <p class="fine" id="relayStatus" role="status"></p>
+        </section>
 
-        <h3 style="font-size: 14px; font-weight: 700;">Restore Existing Account</h3>
-        <p style="font-size: 12.5px; color: var(--ink-secondary);">
-          Switching devices or browsers? Paste your private recovery key below to restore your matches and profile.
-        </p>
-        <div class="form-group">
-          <input type="text" id="importKeyInput" class="form-input" placeholder="Paste your private recovery key here" />
-          <button type="button" class="btn btn-secondary" style="margin-top: 6px;" onclick="window.app.handleKeyImport()">
-            Import &amp; Restore Account
-          </button>
-        </div>
+        <section class="form-block">
+          <h3>Storage on this device</h3>
+          <p class="fine">${persisted ? 'Persistent storage is granted.' : 'The browser has not granted persistent storage, so it can evict photos.'} ${blobs.length} original${blobs.length === 1 ? '' : 's'}, ${Math.round(localBytes / 1024)} KB.</p>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary btn-small" id="requestPersist">Ask for persistent storage</button>
+            <button type="button" class="btn btn-secondary btn-small" id="clearBlobs">Clear local originals</button>
+          </div>
+        </section>
 
-        <hr style="border: 0; border-top: 1px solid var(--border-default); margin: 8px 0;" />
+        <section class="form-block">
+          <h3>Recovery key</h3>
+          <p class="fine">This key is the account. Without it there is no reset. Keep a copy off this device.</p>
+          <div class="form-group">
+            <label class="form-label">Public ID</label>
+            <input type="text" class="form-input" value="${esc(npub)}" readonly aria-label="Public account ID" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Private key</label>
+            <input type="password" id="nsecDisplay" class="form-input" value="${esc(nsec)}" readonly aria-label="Private recovery key" />
+            <div class="form-actions">
+              <button type="button" class="btn btn-secondary btn-small" onclick="window.app.toggleNsecVisibility()">Reveal</button>
+              <button type="button" class="btn btn-secondary btn-small" onclick="window.app.downloadKey()">Download key</button>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary btn-small" id="toggleQrBtn" onclick="window.app.toggleMobileLoginQr()">${this.isQrVisible ? 'Hide' : 'Show'} phone sync QR</button>
+          </div>
+          <div id="mobileQrWrapper" class="${this.isQrVisible ? '' : 'hidden'} qr-wrap">
+            <div class="qr-box"><div id="mobileLoginQrCode"></div></div>
+            <button type="button" class="btn btn-secondary btn-small" onclick="window.app.copyMobileLoginLink()">Copy sync link</button>
+            <p class="fine">Anyone with this code or link gets the account.</p>
+          </div>
+          <div class="form-group" style="margin-top:12px">
+            <label class="form-label" for="importKeyInput">Restore from key</label>
+            <input type="text" id="importKeyInput" class="form-input" placeholder="nsec1…" autocomplete="off" />
+            <div class="form-actions"><button type="button" class="btn btn-secondary btn-small" onclick="window.app.handleKeyImport()">Restore</button></div>
+          </div>
+        </section>
 
-        <h3 style="font-size: 14px; font-weight: 700;">Technical Specifications</h3>
-        <p style="font-size: 12.5px; color: var(--ink-secondary);">
-          Curious about the decentralized protocols powering OpenDate?
-        </p>
-        <button type="button" class="btn btn-secondary" style="margin-top: 6px; width: 100%;" onclick="window.app.openHowItWorksModal()">
-          How OpenDate Works (Architecture Guide)
-        </button>
+        <section class="form-block">
+          <h3>Backup</h3>
+          <p class="fine">JSON backup of profile, likes, chats and local photo blobs.</p>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary btn-small" onclick="window.app.exportDataBackup()">Export</button>
+            <button type="button" class="btn btn-secondary btn-small" onclick="document.getElementById('backupFileInput').click()">Import</button>
+            <input type="file" id="backupFileInput" accept=".json,application/json" class="hidden" onchange="window.app.handleBackupImport(event)" />
+          </div>
+        </section>
+
+        <section class="form-block">
+          <h3>Verification</h3>
+          ${this.myProfile?.verifiedSelfie
+            ? '<p><span class="verified-badge">Camera verified</span> <span class="fine">A live selfie was captured. This is not an ID check.</span></p>'
+            : '<button type="button" class="btn btn-secondary btn-small" onclick="window.app.openLiveCameraModal()">Take a verification selfie</button>'}
+        </section>
+
+        <section class="form-block">
+          <h3>About</h3>
+          <p class="fine">chiavabile is free and open source. <a href="open-source.html">Source</a> · <a href="privacy.html">Privacy</a> · <a href="rules.html">Rules</a> · <a href="host.html">Host photos</a> · <a href="https://old.chiavabile.com/">Archived club site</a></p>
+          <button type="button" class="btn btn-secondary btn-small" onclick="window.app.openHowItWorksModal()">How it works</button>
+        </section>
       </div>
     `;
 
-    if (this.isQrVisible) {
-      setTimeout(() => this.renderMobileLoginQr(), 40);
+    container.querySelectorAll('input[name="mediaMode"]').forEach((input) => {
+      input.addEventListener('change', () => this.saveMediaForm());
+    });
+    document.getElementById('ownServer')?.addEventListener('change', () => this.saveMediaForm());
+    document.getElementById('mirrorDefaults')?.addEventListener('change', () => this.saveMediaForm());
+    document.getElementById('testMediaServer')?.addEventListener('click', () => this.testMediaServer());
+    document.getElementById('saveRelays')?.addEventListener('click', () => this.saveRelaySettings());
+    document.getElementById('checkRelays')?.addEventListener('click', () => this.checkRelayHealth());
+    document.getElementById('requestPersist')?.addEventListener('click', async () => {
+      const state = await window.OpenDateMedia.requestPersistence();
+      this.showToast(state === 'granted' ? 'Persistent storage granted.' : 'Persistent storage was not granted.');
+      this.renderSafetyView();
+    });
+    document.getElementById('clearBlobs')?.addEventListener('click', async () => {
+      for (const record of await window.OpenDateDB.getAllBlobs()) await window.OpenDateDB.deleteBlob(record.sha256);
+      this.showToast('Local originals cleared.');
+      this.renderSafetyView();
+    });
+
+    if (this.isQrVisible) setTimeout(() => this.renderMobileLoginQr(), 40);
+  }
+
+  showKeyModal() {
+    const modal = document.getElementById('keyModal');
+    const value = document.getElementById('keyValue');
+    if (value) value.textContent = this.identity?.nsec || '';
+    modal?.classList.remove('hidden');
+    const box = document.getElementById('keyQr');
+    if (box && window.QRCode && this.identity?.nsec) {
+      box.innerHTML = '';
+      new QRCode(box, {
+        text: `${location.origin}${location.pathname}#login=${this.identity.nsec}`,
+        width: 168,
+        height: 168,
+        correctLevel: QRCode.CorrectLevel.M,
+      });
     }
+  }
+
+  async saveMediaForm() {
+    const mode = document.querySelector('input[name="mediaMode"]:checked')?.value || 'defaults';
+    const ownServer = MediaSettings.normalizeServer(document.getElementById('ownServer')?.value || '');
+    const mirrorToDefaults = Boolean(document.getElementById('mirrorDefaults')?.checked);
+    const status = document.getElementById('mediaStatus');
+    if (mode === 'own' && !ownServer) {
+      if (status) status.textContent = 'Enter an https server URL before switching to own mode.';
+    }
+    this.mediaSettings = await MediaSettings.saveMediaSettings({
+      ...(this.mediaSettings || MediaSettings.defaultMediaSettings()),
+      mode, ownServer, mirrorToDefaults,
+    });
+    if (status) status.textContent = 'Saved.';
+  }
+
+  async testMediaServer() {
+    const status = document.getElementById('mediaStatus');
+    const server = MediaSettings.normalizeServer(document.getElementById('ownServer')?.value || '');
+    if (!server) {
+      if (status) status.textContent = 'Enter an https server URL first.';
+      return;
+    }
+    if (status) status.textContent = 'Testing…';
+    try {
+      const res = await fetch(`${server}/.well-known/blossom`, { signal: AbortSignal.timeout(8000) });
+      if (status) status.textContent = res.ok ? 'Server answered. Save a photo to confirm uploads.' : `Server answered ${res.status}.`;
+    } catch {
+      if (status) status.textContent = 'Could not reach the server. Check the URL and CORS.';
+    }
+  }
+
+  async saveRelaySettings() {
+    const list = (document.getElementById('relayList')?.value || '').split(/\s+/).filter(Boolean);
+    const status = document.getElementById('relayStatus');
+    if (list.some((url) => !/^wss:\/\//i.test(url))) {
+      if (status) status.textContent = 'Every relay must start with wss://';
+      return;
+    }
+    await window.OpenDateRelay.saveRelays(list);
+    if (status) status.textContent = 'Relays saved.';
+    await this.loadCandidates();
+  }
+
+  async checkRelayHealth() {
+    const status = document.getElementById('relayStatus');
+    if (status) status.textContent = 'Checking…';
+    const results = await window.OpenDateRelay.checkRelays();
+    if (status) status.textContent = Object.entries(results).map(([url, state]) => `${state === 'ok' ? 'OK' : 'FAIL'} ${url}`).join(' · ');
+  }
+
+  downloadKey() {
+    if (!this.identity?.nsec) return;
+    const blob = new Blob([`chiavabile private key\n\n${this.identity.nsec}\n\npublic id\n${this.identity.npub}\n`], { type: 'text/plain' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'chiavabile-key.txt';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
   toggleNsecVisibility() {
@@ -2506,6 +2391,40 @@ class OpenDateApp {
       }
     } catch (err) {
       this.showToast('Import error: ' + err.message);
+    }
+  }
+
+  async handleHashRoute() {
+    const hash = window.location.hash;
+    if (!hash) return;
+    if (hash.startsWith('#/settings')) {
+      this.switchTab('safety');
+      return;
+    }
+    const profileMatch = hash.match(/^#u=(npub1[0-9a-z]+)/i);
+    if (profileMatch) {
+      const relay = window.OpenDateRelay;
+      let pubkey = profileMatch[1];
+      try { pubkey = window.NostrTools.nip19.decode(pubkey).data; } catch {}
+      const profile = await relay?.fetchProfileByPubkey(pubkey);
+      if (profile) {
+        const normalized = Schema.normalizeProfile(profile);
+        normalized.pubkey = profile.pubkey;
+        this.allCandidates = [normalized, ...this.allCandidates.filter((c) => c.pubkey !== profile.pubkey)];
+        this.applyFiltersToQueue();
+        this.switchTab('discover');
+        this.renderDiscoverView();
+        return;
+      }
+    }
+    const chatMatch = hash.match(/^#\/chats\/(npub1[0-9a-z]+)/i);
+    if (chatMatch) {
+      let pubkey = chatMatch[1];
+      try { pubkey = window.NostrTools.nip19.decode(pubkey).data; } catch {}
+      const db = window.OpenDateDB;
+      const record = db ? (await db.getAllProfiles()).find((profile) => profile.pubkey === pubkey) : null;
+      this.activeChatPartner = { pubkey, name: record?.name || pubkey.slice(0, 8), verified: false };
+      this.switchTab('chats');
     }
   }
 
@@ -2755,7 +2674,7 @@ class OpenDateApp {
 }
 
 // Global initialization
-window.app = new OpenDateApp();
+window.app = new ChiavabileApp();
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => window.app.init());
 } else {

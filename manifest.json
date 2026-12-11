@@ -1,18 +1,25 @@
 {
-  "name": "OpenDate: Zero-Cost Decentralized Dating",
-  "short_name": "OpenDate",
-  "description": "Transparent, paywall-free, privacy-first decentralized dating on Nostr and Blossom.",
-  "start_url": "./index.html",
+  "name": "chiavabile — open dating",
+  "short_name": "chiavabile",
+  "description": "Free, open, men-seeking-men dating. Photos on your device or your own server.",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
-  "background_color": "#0d0e10",
-  "theme_color": "#0d0e10",
+  "background_color": "#0B0A09",
+  "theme_color": "#0B0A09",
+  "lang": "en",
+  "categories": ["social", "dating"],
   "icons": [
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Discover", "url": "./#/" },
+    { "name": "Chats", "url": "./#/chats" },
+    { "name": "Settings", "url": "./#/settings" }
   ]
 }

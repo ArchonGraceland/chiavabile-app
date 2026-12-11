@@ -1,0 +1,50 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  defaultProfile, normalizeProfile, validateProfile, profileBytes,
+  trimForPublish, compactProfileForLike, PUBLISH_BUDGET, MAX_LOCAL_PHOTOS,
+} from "../../js/schema.js";
+
+test("defaults are men-seeking-men", () => {
+  const p = defaultProfile("Roma", "sr2y");
+  assert.equal(p.gender, "Man");
+  assert.deepEqual(p.interestedIn, ["Men"]);
+  assert.equal(p.geohash, "sr2y");
+  assert.equal(p.v, 2);
+});
+
+test("normalizes junk and keeps known fields", () => {
+  const p = normalizeProfile({ name: "x".repeat(100), age: 300, photos: ["https://a/b.jpg", 4], lookingFor: ["Chat", 9] });
+  assert.equal(p.age, 99);
+  assert.equal(p.name.length, 100);
+  assert.deepEqual(p.photos, ["https://a/b.jpg"]);
+  assert.deepEqual(p.lookingFor, ["Chat"]);
+});
+
+test("validates the required fields", () => {
+  const errors = validateProfile(defaultProfile());
+  assert.ok(errors.length >= 2);
+  const p = { ...defaultProfile("Roma", "sr2y"), name: "A", photos: ["https://a/b.jpg"], lookingFor: ["Chat"] };
+  assert.deepEqual(validateProfile(p), []);
+});
+
+test("trims local thumbnails over budget and never drops remote URLs", () => {
+  const big = "data:image/jpeg;base64," + "A".repeat(30000);
+  const p = { ...defaultProfile("Roma", "sr2y"), photos: ["https://a/b.jpg", big, big] };
+  assert.ok(profileBytes(p) > PUBLISH_BUDGET);
+  const { profile, dropped } = trimForPublish(p);
+  assert.ok(profileBytes(profile) <= PUBLISH_BUDGET || dropped.length === 2);
+  assert.equal(profile.photos[0], "https://a/b.jpg");
+});
+
+test("compact likes carry one photo and no long bio", () => {
+  const p = { ...defaultProfile("Roma", "sr2y"), bio: "x".repeat(900), photos: ["a", "b", "c"], photoMeta: [{}, {}, {}] };
+  const c = compactProfileForLike(p);
+  assert.equal(c.photos.length, 1);
+  assert.equal(c.photoMeta.length, 1);
+  assert.equal(c.bio.length, 280);
+});
+
+test("local photo cap is three", () => {
+  assert.equal(MAX_LOCAL_PHOTOS, 3);
+});

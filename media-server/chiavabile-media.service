@@ -1,0 +1,18 @@
+[Unit]
+Description=chiavabile media server
+After=network.target
+
+[Service]
+Type=simple
+User=chiavabile
+WorkingDirectory=/srv/chiavabile-media
+Environment=PORT=8787
+Environment=MEDIA_DIR=/srv/chiavabile-media/data
+Environment=PUBLIC_BASE_URL=https://media.example.com
+Environment=ALLOWED_ORIGINS=https://chiavabile.com
+ExecStart=/usr/bin/node /srv/chiavabile-media/server.mjs
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

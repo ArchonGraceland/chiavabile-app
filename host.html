@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Host your photos — chiavabile</title>
+  <meta name="description" content="Keep your photos on your own hardware with a small Blossom server." />
+  <meta name="theme-color" content="#0B0A09" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="fonts/fonts.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main class="page">
+    <a class="back" href="./">← back to chiavabile</a>
+    <h1>Host your photos</h1>
+    <p>chiavabile has three photo modes. The third one needs a small server, and this page is how to build it.</p>
+    <ol>
+      <li><strong>Public servers.</strong> Nothing to set up. Two Blossom hosts keep the published copy.</li>
+      <li><strong>This device only.</strong> No upload. A thumbnail is published; the full photo stays local.</li>
+      <li><strong>Your own server.</strong> Uploads go to hardware you control. Optional mirrors to the public defaults.</li>
+    </ol>
+    <p>Every mode stores the original on your phone or laptop first. The modes only change where the published copy lives.</p>
+
+    <h2>The server</h2>
+    <p>The repo ships <code>media-server/</code>: a few hundred lines of Node with no framework. It implements Blossom BUD-01, verifies signed uploads, serves files and supports delete.</p>
+    <pre tabindex="0">git clone https://github.com/ArchonGraceland/chiavabile-app
+cd chiavabile-app/media-server
+npm install
+PUBLIC_BASE_URL=https://media.yourdomain.com npm start</pre>
+    <p>Then in chiavabile: <strong>Settings → Photo hosting → My own server</strong>, paste <code>https://media.yourdomain.com</code>, press <strong>Test</strong>, and add a photo.</p>
+
+    <h2>What you need</h2>
+    <ul>
+      <li>A small VPS or a spare machine. 1 GB of disk holds thousands of scrubbed photos.</li>
+      <li>A domain or subdomain pointed at it.</li>
+      <li>TLS. Caddy gets a certificate automatically; a sample Caddyfile is in the kit.</li>
+      <li>A backup job. The files on disk are the whole state.</li>
+    </ul>
+
+    <h2>Hardening</h2>
+    <ul>
+      <li>Set <code>ALLOWED_ORIGINS</code> to <code>https://chiavabile.com</code>.</li>
+      <li>Set <code>ALLOWED_PUBKEYS</code> to your key if you want a private host.</li>
+      <li>Keep <code>MAX_BYTES</code> low. 4–8 MB is plenty for a scrubbed 1600 px photo.</li>
+      <li>Run it as an unprivileged user, behind Caddy, with the data directory outside the checkout.</li>
+    </ul>
+
+    <h2>Hosting elsewhere</h2>
+    <p>Any Blossom-compatible host works. The app only needs a URL that accepts <code>PUT /upload</code> with a kind 24242 authorization, and returns <code>{ "url": "..." }</code>. If a provider gives you a Blossom endpoint, paste it in. You do not need this kit.</p>
+
+    <h2>What it does not do</h2>
+    <p>No resizing, no CDN, no image moderation, no accounts. Uploads are immutable and public to anyone with the URL. A deleted file is gone.</p>
+    <p>Full setup notes are in <a href="https://github.com/ArchonGraceland/chiavabile-app/blob/main/media-server/README.md">media-server/README.md</a>.</p>
+  </main>
+</body>
+</html>

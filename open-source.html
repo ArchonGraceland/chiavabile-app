@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Open source — chiavabile</title>
+  <meta name="description" content="chiavabile is free software. Fork it, audit it, run your own copy." />
+  <meta name="theme-color" content="#0B0A09" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="stylesheet" href="fonts/fonts.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <main class="page">
+    <a class="back" href="./">← back to chiavabile</a>
+    <h1>Open source</h1>
+    <p>chiavabile is a fork of <a href="https://github.com/devwithdave/OpenDate">OpenDate</a>, released under the MIT licence. Nothing here is a moat. Run the whole thing yourself if you want.</p>
+    <p>The source is at <a href="https://github.com/ArchonGraceland/chiavabile-app">github.com/ArchonGraceland/chiavabile-app</a>.</p>
+    <h2>What is inside</h2>
+    <ul>
+      <li>A static progressive web app. No build server, no account database.</li>
+      <li>Nostr profiles and NIP-17 encrypted messages.</li>
+      <li>Blossom photo uploads and a self-host server in <code>media-server/</code>.</li>
+      <li>Node unit tests and Playwright flows.</li>
+    </ul>
+    <h2>Run it</h2>
+    <pre tabindex="0">git clone https://github.com/ArchonGraceland/chiavabile-app
+cd chiavabile-app
+npm run dev</pre>
+    <p>Open <code>http://127.0.0.1:5173</code>. Relays and default media servers are configured in <code>js/relay.js</code> and <code>js/media-settings.js</code>.</p>
+    <h2>Test it</h2>
+    <pre tabindex="0">npm test
+npm run test:e2e</pre>
+    <h2>Contribute</h2>
+    <p>Protocol fixes are the most valuable. Read <code>UPSTREAM.md</code> before merging from OpenDate: this fork changes the profile schema and most screens. Keep the <code>opendate-v1-profile</code> event tag so the two apps stay interoperable.</p>
+    <p>The licence keeps the copyright notice. Attribution to OpenDate is in <code>NOTICE</code>.</p>
+  </main>
+</body>
+</html>

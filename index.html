@@ -2,20 +2,33 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OpenDate: Zero-Cost Decentralized Dating</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>chiavabile — open</title>
+  <meta name="description" content="Free, open, men-seeking-men dating. No paywall, no account server. Your photos stay on your device or your own server." />
+  <link rel="canonical" href="https://chiavabile.com/" />
+  <meta property="og:title" content="chiavabile — open" />
+  <meta property="og:description" content="Free, open, men-seeking-men dating. Photos on your device or your own server." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://chiavabile.com/" />
+  <meta property="og:image" content="https://chiavabile.com/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://chiavabile.com/og.jpg" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
-  <link rel="apple-touch-icon" href="icon.svg" />
-  <meta name="theme-color" content="#0d0e10" />
-  <link rel="stylesheet" href="css/style.css" />
-  <!-- nostr-tools UMD bundle for zero-dependency static execution -->
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="theme-color" content="#0B0A09" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="chiavabile" />
+  <link rel="preload" href="fonts/CormorantGaramond-500.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/Archivo-400.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="fonts/fonts.css" />
+  <link rel="stylesheet" href="css/style.css?v=__BUILD__" />
   <script src="nostr.bundle.js"></script>
-  <!-- Client-side QR Code engine for mobile sync -->
   <script src="qrcode.min.js"></script>
-  <!-- Global options taxonomy -->
   <script src="options.js"></script>
-  <!-- Modular Vanilla Architecture (CORS-free for local file:// & static hosting) -->
   <script src="js/db.js"></script>
   <script src="js/crypto.js"></script>
   <script src="js/geo.js"></script>
@@ -24,11 +37,10 @@
   <script src="js/dealbreakers.js"></script>
   <script src="js/chat.js"></script>
   <script src="js/moderation.js"></script>
-  <script src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=__BUILD__"></script>
 </head>
 <body>
 
-  <!-- Hidden native password manager hook for silent key backup (iCloud Keychain / Google PM) -->
   <form id="hidden-pm-form" class="hidden" autocomplete="on">
     <input type="text" name="username" id="hidden-pm-username" autocomplete="username" />
     <input type="password" name="password" id="hidden-pm-password" autocomplete="current-password" />
@@ -36,39 +48,28 @@
 
   <div class="app-container">
 
-    <!-- Top Navigation Header -->
     <header class="top-nav">
       <div class="brand-group">
-        <span class="brand-logo">OpenDate</span>
+        <a class="brand-lockup" href="#/" aria-label="chiavabile, discover">
+          <span class="brand-logo">chiavabile</span>
+          <span class="brand-open">open</span>
+        </a>
         <button type="button" class="location-pill-btn" id="locationBtn" aria-label="Change Discover Search Region">
-          <span id="locationLabel">Search: Locating...</span>
+          <span id="locationLabel">Nearby</span>
         </button>
       </div>
 
       <div class="nav-actions">
-        <button type="button" class="location-pill-btn" id="howItWorksBtn" style="font-size: 11.5px; padding: 6px 10px; min-height: 36px;">
-          How It Works
-        </button>
+        <button type="button" class="location-pill-btn" id="howItWorksBtn">How it works</button>
       </div>
     </header>
 
-    <!-- Tab Navigation Bar -->
     <nav class="tab-bar" role="tablist" aria-label="Application Tabs">
-      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="discover">
-        Discover
-      </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="likes">
-        Likes You <span class="badge-count" id="likesCount">0</span>
-      </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="chats">
-        Chats
-      </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="profile">
-        My Profile
-      </button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="safety">
-        Account Settings
-      </button>
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="discover">Discover</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="likes">Likes <span class="badge-count" id="likesCount">0</span></button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="chats">Chats</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="profile">Me</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="safety">Settings</button>
     </nav>
 
     <!-- Main View Switcher -->
@@ -111,6 +112,17 @@
 
     </main>
 
+    <footer class="app-foot">
+      <span>chiavabile · open dating · 18+ · build __BUILD__</span>
+      <span class="app-foot__links">
+        <a href="privacy.html">Privacy</a>
+        <a href="rules.html">Rules</a>
+        <a href="host.html">Host your photos</a>
+        <a href="open-source.html">Source</a>
+        <a href="https://old.chiavabile.com/">Club site</a>
+      </span>
+    </footer>
+
   </div>
 
   <!-- LOCATION MODAL -->
@@ -121,11 +133,11 @@
         <button type="button" class="modal-close-btn" id="closeLocModal" aria-label="Close dialog">&times;</button>
       </div>
       <p style="font-size: 13px; color: var(--ink-secondary);">
-        Choose where you want to discover nearby profiles. Your profile's home location is set separately in your Profile tab.
+        Choose where you want to discover nearby profiles. Your home city is set separately under Me.
       </p>
       <div class="form-group">
-        <label for="locInput" class="form-label">City, State or 5-Digit US ZIP</label>
-        <input type="text" id="locInput" class="form-input" placeholder="e.g. Charlottesville, VA or 22903" />
+        <label for="locInput" class="form-label">City or postcode</label>
+        <input type="text" id="locInput" class="form-input" placeholder="Roma, Milano, Paris, 00184" />
       </div>
       <div style="display: flex; gap: 8px;">
         <button type="button" class="btn btn-secondary" style="flex: 1;" id="gpsBtn">Use GPS Coords</button>
@@ -138,28 +150,59 @@
   <div id="landingModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="landingTitle">
     <div class="modal-content" style="max-width: 520px;">
       <div class="modal-header">
-        <h2 id="landingTitle" class="modal-title">Welcome to OpenDate</h2>
+        <h2 id="landingTitle" class="modal-title">chiavabile</h2>
         <button type="button" class="modal-close-btn" id="closeLandingBtn" aria-label="Close modal">&times;</button>
       </div>
-      <div style="font-size: 13.5px; line-height: 1.6; color: #d1d5db; display: flex; flex-direction: column; gap: 10px;">
-        <p>
-          <strong>Zero Paywalls:</strong> Commercial apps blur your incoming likes behind monthly fees. OpenDate keeps all incoming likes, intro notes, and profiles visible for free.
-        </p>
-        <p>
-          <strong>No Middleman Server:</strong> You connect directly via your browser. Your account key is stored safely on your device with native biometric backup.
-        </p>
-        <p>
-          <strong>Location Privacy:</strong> Only coarse 25-mile regional grids are indexed. Exact GPS coordinates are never stored or shared.
-        </p>
+      <div class="landing-copy">
+        <p class="landing-kicker">open · free · no paywall</p>
+        <p class="landing-lede">A dating app for men who like men. No account server, no blurred likes, no monthly fee.</p>
+        <ul class="landing-list">
+          <li>Your key stays on your device. No email, no password.</li>
+          <li>Photos stay on your device, or on a server you choose.</li>
+          <li>Only a coarse neighbourhood grid is published, never GPS.</li>
+          <li>Chats are end-to-end encrypted over Nostr.</li>
+        </ul>
+        <p class="landing-fine">18+. One profile per person. Nudity is welcome.</p>
       </div>
       <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
         <button type="button" class="btn btn-primary" id="startBrowsingBtn">
-          Explore Local Singles
+          I am 18 or over, start
         </button>
         <button type="button" class="btn btn-secondary" id="openSyncFromLandingBtn">
-          Sync Existing Account Key
+          Restore an existing key
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- RECOVERY KEY MODAL -->
+  <div id="keyModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="keyTitle">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="keyTitle" class="modal-title">Save your key</h2>
+      </div>
+      <p class="fine">This key is the account. No email, no password reset. Keep a copy somewhere else.</p>
+      <div class="key-box">
+        <code id="keyValue"></code>
+      </div>
+      <div class="qr-wrap">
+        <div class="qr-box"><div id="keyQr"></div></div>
+        <p class="fine">Scan on your phone to carry the same account.</p>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" id="copyKeyBtn">Copy key</button>
+        <button type="button" class="btn btn-secondary" id="downloadKeyBtn">Download file</button>
+      </div>
+      <hr class="rule" />
+      <div class="form-group">
+        <label class="form-label" for="restoreKeyInput">Or restore a key</label>
+        <input class="form-input" id="restoreKeyInput" placeholder="nsec1…" autocomplete="off" />
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" id="restoreKeyBtn">Restore</button>
+          <button type="button" class="btn btn-primary" id="keySavedBtn">I saved it</button>
+        </div>
+      </div>
+      <p class="fine" id="keyStatus" role="status"></p>
     </div>
   </div>
 
@@ -239,12 +282,13 @@
         <div class="form-group">
           <label class="form-label">Violation Category</label>
           <select id="reportReasonSelect" class="form-select">
-            <option value="nudity">Explicit Nudity / Sexual Content</option>
-            <option value="violence">Violence / Threats</option>
-            <option value="impersonation">Stolen Photos / Impersonation</option>
-            <option value="spam">Commercial Bot / Crypto Spam</option>
-            <option value="harassment">Harassment / Abusive Behavior</option>
-            <option value="other">Other Violation</option>
+            <option value="stolen">Stolen photos / fake profile</option>
+            <option value="underage">Under 18</option>
+            <option value="spam">Spam / advertising / scam</option>
+            <option value="harassment">Harassment or abuse</option>
+            <option value="explicit">Explicit photos in the wrong place</option>
+            <option value="noshow">No-show after arranging</option>
+            <option value="other">Other</option>
           </select>
         </div>
         <div class="form-group">
@@ -273,7 +317,7 @@
       <!-- STEP 1: EXPLANATION & REQUIREMENT NOTICE -->
       <div id="cameraIntroStep" style="display: flex; flex-direction: column; gap: 12px;">
         <p style="font-size: 13.5px; line-height: 1.5; color: #d1d5db;">
-          Live Camera Verification confirms your authentic presence with a live selfie and awards a green <strong>Live Verified</strong> badge on your profile.
+          A live selfie earns a camera-verified badge. This deters stolen photos. It is not an ID check.
         </p>
 
         <div style="background: var(--surface-input); border: 1px solid var(--border-default); border-radius: var(--radius-card); padding: 14px; display: flex; flex-direction: column; gap: 8px;">
@@ -313,7 +357,7 @@
           <div style="font-size: 28px;">📷</div>
           <div class="state-title" id="cameraErrorTitle">No Camera Detected</div>
           <div class="state-desc" id="cameraErrorDesc">
-            We could not find an available webcam or selfie camera on this device. You can continue exploring OpenDate and complete verification anytime from a smartphone or computer with a camera.
+            We could not find an available webcam or selfie camera on this device. You can continue exploring chiavabile and complete verification anytime from a smartphone or computer with a camera.
           </div>
         </div>
         <div style="display: flex; justify-content: flex-end; gap: 8px;">
@@ -328,13 +372,13 @@
   <div id="howItWorksModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="howItWorksTitle">
     <div class="modal-content" style="max-width: 580px; max-height: 85vh; overflow-y: auto;">
       <div class="modal-header">
-        <h2 id="howItWorksTitle" class="modal-title">How OpenDate Works: Technical Architecture</h2>
+        <h2 id="howItWorksTitle" class="modal-title">How chiavabile works</h2>
         <button type="button" class="modal-close-btn" id="closeHowItWorksBtn" aria-label="Close dialog">&times;</button>
       </div>
 
       <div style="font-size: 13px; line-height: 1.6; color: #d1d5db; display: flex; flex-direction: column; gap: 14px;">
         <p>
-          OpenDate is powered by the <strong>Nostr network</strong> (Notes and Other Stuff Transmitted by Relays), an open, decentralized protocol designed for sovereign human communication. Instead of relying on central corporate databases, predatory monthly paywalls, or data brokers, OpenDate connects your browser directly to independent public Nostr relays across the globe.
+          chiavabile is powered by the <strong>Nostr network</strong> (Notes and Other Stuff Transmitted by Relays), an open, decentralized protocol designed for sovereign human communication. Instead of relying on central corporate databases, predatory monthly paywalls, or data brokers, chiavabile connects your browser directly to independent public Nostr relays across the globe.
         </p>
 
         <div style="background: var(--surface-input); border: 1px solid var(--border-default); border-radius: var(--radius-card); padding: 12px 14px; font-size: 12.5px; color: var(--ink-secondary);">
@@ -429,11 +473,25 @@
 
   <!-- Service Worker Registration for PWA Offline Support -->
   <script>
-    if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', async () => {
+        try {
+          const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+          reg.addEventListener('updatefound', () => {
+            const worker = reg.installing;
+            worker?.addEventListener('statechange', () => {
+              if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+                const toast = document.getElementById('appToast');
+                if (!toast) return;
+                toast.textContent = 'New version ready. Reload to update.';
+                toast.style.display = 'block';
+                toast.onclick = () => { worker.postMessage('skip-waiting'); location.reload(); };
+              }
+            });
+          });
+        } catch (err) {
           console.warn('Service Worker registration skipped:', err);
-        });
+        }
       });
     }
   </script>

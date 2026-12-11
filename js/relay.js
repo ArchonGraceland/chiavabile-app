@@ -5,14 +5,61 @@
  */
 
 const DEFAULT_RELAYS = [
-  'wss://nos.lol',
   'wss://relay.primal.net',
+  'wss://nos.lol',
   'wss://nostr.mom'
 ];
 
 let poolInstance = null;
+let customRelays = null;
 
 const OpenDateRelay = {
+  relays() {
+    return customRelays && customRelays.length ? customRelays : DEFAULT_RELAYS;
+  },
+
+  setRelays(list) {
+    customRelays = (list || []).filter((url) => /^wss:\/\/[^\s]+$/i.test(url)).slice(0, 8);
+  },
+
+  async loadRelaySettings() {
+    const db = window.OpenDateDB || window.DB;
+    const saved = db ? await db.get('relays') : null;
+    if (Array.isArray(saved) && saved.length) customRelays = saved;
+  },
+
+  async saveRelays(list) {
+    this.setRelays(list);
+    const db = window.OpenDateDB || window.DB;
+    if (db) await db.set('relays', customRelays || []);
+  },
+
+  /** Opens each relay briefly and returns per-relay reachability. */
+  async checkRelays(urls = this.relays()) {
+    const out = {};
+    await Promise.all(urls.map((url) => new Promise((resolve) => {
+      let settled = false;
+      let ws;
+      const done = (state) => {
+        if (settled) return;
+        settled = true;
+        out[url] = state;
+        try { ws?.close(); } catch {}
+        resolve();
+      };
+      const timer = setTimeout(() => done('timeout'), 5000);
+      try {
+        ws = new WebSocket(url);
+        ws.onopen = () => { clearTimeout(timer); done('ok'); };
+        ws.onerror = () => { clearTimeout(timer); done('failed'); };
+      } catch {
+        clearTimeout(timer);
+        done('failed');
+      }
+    })));
+    return out;
+  },
+
   /**
    * Returns a singleton SimplePool instance.
    */
@@ -46,7 +93,7 @@ const OpenDateRelay = {
         limit: 100
       };
 
-      const sub = pool.subscribeMany(DEFAULT_RELAYS, [filter], {
+      const sub = pool.subscribeMany(this.relays(), [filter], {
         onevent(event) {
           try {
             const profile = JSON.parse(event.content);
@@ -89,7 +136,7 @@ const OpenDateRelay = {
         limit: 50
       };
 
-      const sub = pool.subscribeMany(DEFAULT_RELAYS, [filter], {
+      const sub = pool.subscribeMany(this.relays(), [filter], {
         onevent(event) {
           onGiftWrapCallback(event);
         }
@@ -119,7 +166,7 @@ const OpenDateRelay = {
         limit: 1
       };
 
-      const event = await pool.get(DEFAULT_RELAYS, filter);
+      const event = await pool.get(this.relays(), filter);
       if (!event) return null;
 
       const profile = JSON.parse(event.content);
@@ -146,7 +193,7 @@ const OpenDateRelay = {
     }
 
     try {
-      const pubs = pool.publish(DEFAULT_RELAYS, finalizedEvent);
+      const pubs = pool.publish(this.relays(), finalizedEvent);
       if (typeof Promise.any === 'function') {
         await Promise.any(pubs);
       } else {

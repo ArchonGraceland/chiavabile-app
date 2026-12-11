@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.vercel/
+media-data/
+tests/e2e/.auth/
+*.log
+.DS_Store

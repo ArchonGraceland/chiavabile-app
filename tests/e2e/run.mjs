@@ -1,0 +1,282 @@
+import { spawn } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import assert from "node:assert/strict";
+import { chromium } from "@playwright/test";
+
+const APP_PORT = 5199;
+const MEDIA_PORT = 8799;
+const BASE = `http://127.0.0.1:${APP_PORT}`;
+const MEDIA = `http://127.0.0.1:${MEDIA_PORT}`;
+const photo = process.env.TEST_PHOTO || "/tmp/chiavabile-test-photo.jpg";
+
+const failures = [];
+let app;
+let media;
+let browser;
+const dirs = [];
+
+function log(step) {
+  console.log(`· ${step}`);
+}
+
+async function start() {
+  const mediaDir = await mkdtemp(join(tmpdir(), "chiav-media-"));
+  dirs.push(mediaDir);
+  media = spawn(process.execPath, ["media-server/server.mjs"], {
+    cwd: new URL("../..", import.meta.url).pathname,
+    env: { ...process.env, PORT: String(MEDIA_PORT), MEDIA_DIR: mediaDir, PUBLIC_BASE_URL: MEDIA, ALLOWED_ORIGINS: BASE },
+    stdio: "ignore",
+  });
+  app = spawn(process.execPath, ["scripts/serve.mjs"], {
+    cwd: new URL("../..", import.meta.url).pathname,
+    env: { ...process.env, PORT: String(APP_PORT) },
+    stdio: "ignore",
+  });
+  for (const url of [`${BASE}/`, `${MEDIA}/.well-known/blossom`]) {
+    for (let i = 0; i < 40; i++) {
+      try {
+        const res = await fetch(url);
+        if (res.ok) break;
+      } catch {}
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  }
+}
+
+async function newUser(name) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  page.on("console", (msg) => { if (msg.type() === "error") errors.push(msg.text()); });
+  await page.goto(BASE, { waitUntil: "networkidle" });
+  await page.click("#startBrowsingBtn");
+  await page.click("#keySavedBtn");
+  await page.waitForTimeout(300);
+  await page.click("[data-tab=profile]");
+  await page.waitForTimeout(300);
+  const chooser = page.waitForEvent("filechooser");
+  await page.click('[data-slot="0"]');
+  await (await chooser).setFiles(photo);
+  await page.waitForTimeout(2500);
+  await page.fill("#profName", name);
+  await page.click('[data-multi="lookingFor"][data-value="Chat"]');
+  await page.click("form#profileForm button[type=submit]");
+  await page.waitForTimeout(2500);
+  return { context, page, errors };
+}
+
+async function check(name, fn) {
+  try {
+    await fn();
+    log(`${name} ok`);
+  } catch (err) {
+    failures.push(`${name}: ${err.message}`);
+    console.error(`✗ ${name}: ${err.message}`);
+  }
+}
+
+async function dismissLanding(page) {
+  await page.goto(BASE, { waitUntil: "networkidle" });
+  if (await page.locator("#landingModal").isVisible().catch(() => false)) {
+    await page.click("#startBrowsingBtn");
+    await page.waitForTimeout(500);
+    if (await page.locator("#keyModal").isVisible().catch(() => false)) await page.click("#keySavedBtn");
+  }
+  await page.click("[data-tab=discover]");
+  await page.waitForTimeout(400);
+}
+
+async function axe(page) {
+  const source = await readFile(new URL("../../node_modules/axe-core/axe.min.js", import.meta.url), "utf8");
+  await page.addScriptTag({ content: source });
+  return page.evaluate(async () => {
+    const result = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa"] } });
+    return result.violations.map((v) => `${v.id}: ${v.nodes.length}`);
+  });
+}
+
+async function main() {
+  await start();
+  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/home/dverchere/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome' });
+
+  await check("onboarding shows a key and stores it", async () => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto(BASE, { waitUntil: "networkidle" });
+    await page.click("#startBrowsingBtn");
+    await page.locator("#keyModal").waitFor({ state: "visible", timeout: 10000 });
+    assert.match(await page.locator("#keyValue").innerText(), /^nsec1/);
+    await page.click("#keySavedBtn");
+    await page.locator("#profileForm").waitFor({ timeout: 5000 });
+    await context.close();
+  });
+
+  await check("local photo mode publishes a small thumbnail", async () => {
+    const { context, page, errors } = await newUser("Local User");
+    await page.click("[data-tab=safety]");
+    await page.check('input[name=mediaMode][value=local]');
+    await page.waitForTimeout(800);
+    assert.equal(await page.evaluate(async () => (await window.OpenDateDB.get("media_settings")).mode), "local");
+    await page.click("[data-tab=profile]");
+    const chooser = page.waitForEvent("filechooser");
+    await page.click('[data-slot="1"]');
+    await (await chooser).setFiles(photo);
+    for (let i = 0; i < 40; i++) {
+      if (await page.evaluate(async () => (await window.OpenDateDB.get("my_profile")).photos.length === 2)) break;
+      await page.waitForTimeout(500);
+    }
+    const out = await page.evaluate(async () => {
+      const p = await window.OpenDateDB.get("my_profile");
+      return { keys: Object.keys(p.photos), mem: window.app.myProfile.photos.length, photos: p.photos.length, local: p.photoMeta.filter((m) => m.local).length, bytes: new TextEncoder().encode(JSON.stringify(p)).length, toast: document.getElementById("appToast").textContent, status: document.getElementById("photoStatus").textContent, mode: (await window.OpenDateDB.get("media_settings"))?.mode };
+    });
+    assert.equal(out.photos, 2);
+    assert.equal(out.local, 1);
+    assert.ok(out.bytes < 55000);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  await check("own server upload works", async () => {
+    const { context, page, errors } = await newUser("Own User");
+    await page.click("[data-tab=safety]");
+    await page.check('input[name=mediaMode][value=own]');
+    await page.fill("#ownServer", MEDIA);
+    await page.locator("#ownServer").blur();
+    await page.waitForTimeout(300);
+    await page.click("#testMediaServer");
+    await page.waitForTimeout(500);
+    assert.match(await page.locator("#mediaStatus").innerText(), /answered/i);
+    await page.click("[data-tab=profile]");
+    const chooser = page.waitForEvent("filechooser");
+    await page.click('[data-slot="1"]');
+    await (await chooser).setFiles(photo);
+    await page.waitForTimeout(2500);
+    const url = await page.evaluate(async () => (await window.OpenDateDB.get("my_profile")).photos[1]);
+    assert.match(url, /^http:\/\/127\.0\.0\.1:8799\//);
+    const res = await fetch(url);
+    assert.equal(res.status, 200);
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+
+  const left = await newUser("Flow Left");
+  const right = await newUser("Flow Right");
+
+  await check("deep link opens a profile", async () => {
+    const npub = await left.page.evaluate(() => window.app.identity.npub);
+    await dismissLanding(right.page);
+    await right.page.goto(`${BASE}/#u=${npub}`);
+    await right.page.waitForTimeout(2500);
+    assert.match(await right.page.locator(".card-title").innerText(), /Flow Left/);
+  });
+
+  await check("like, match and encrypted chat", async () => {
+    await right.page.click("#likeBtn");
+    await right.page.fill("#likeNoteInput", "Ciao");
+    await right.page.click("#confirmLikeBtn");
+    await right.page.waitForTimeout(4000);
+    await left.page.click("[data-tab=likes]");
+    await left.page.waitForTimeout(2500);
+    await left.page.locator('#likesContainer button:has-text("Match")').click();
+    await left.page.waitForTimeout(1500);
+    await left.page.locator(".chat-item").first().click();
+    await left.page.fill("#chatInput", "Ciao, come va?");
+    await left.page.click('button:has-text("Send")');
+    await left.page.waitForTimeout(3000);
+    await right.page.click("[data-tab=chats]");
+    await right.page.waitForTimeout(3000);
+    assert.match(await right.page.locator("#chatsContainer").innerText(), /come va/);
+  });
+
+  await check("block removes a profile", async () => {
+    await dismissLanding(right.page);
+    await right.page.locator("#likeBtn").waitFor({ state: "visible", timeout: 12000 }).catch(async () => {
+      await right.page.evaluate(() => {
+        window.app.allCandidates = [{
+          pubkey: "b".repeat(64), name: "Block Target", age: 33, locationLabel: "Roma", geohash: window.app.currentGeohash,
+          bio: "block me", photos: [], lookingFor: ["Chat"], updated_at: Date.now() / 1000,
+        }];
+        window.app.applyFiltersToQueue();
+        window.app.renderDiscoverView();
+      });
+      await right.page.waitForTimeout(300);
+    });
+    await right.page.click("#likeBtn");
+    await right.page.waitForTimeout(200);
+    await right.page.click("#cancelLikeBtn");
+    const before = await right.page.locator(".card-title").count();
+    await right.page.locator('[aria-label="Report or Block Candidate"]').click();
+    await right.page.selectOption("#reportReasonSelect", "stolen");
+    await right.page.click("#confirmReportBtn");
+    await right.page.waitForTimeout(1500);
+    const blocked = await right.page.evaluate(async () => (await window.OpenDateDB.get('blocked_pubkeys') || []).length);
+    assert.ok(blocked >= 1 || before === 0);
+  });
+
+  await check("untrusted profile markup is escaped", async () => {
+    await dismissLanding(right.page);
+    await right.page.evaluate(() => {
+      window.app.allCandidates = [{
+        pubkey: "a".repeat(64), name: `<img src=x onerror="window.__xss=1">`, age: 30,
+        locationLabel: "<b>Roma</b>", geo: "sr2y", bio: "<script>window.__xss=2</script>",
+        photos: ["javascript:alert(1)"], lookingFor: ["Chat"], updated_at: Date.now() / 1000,
+      }];
+      window.app.applyFiltersToQueue();
+      window.app.renderDiscoverView();
+    });
+    await right.page.waitForTimeout(500);
+    assert.equal(await right.page.evaluate(() => window.__xss), undefined);
+    assert.match(await right.page.locator(".card-title").innerText(), /<img/);
+  });
+
+  await check("no horizontal overflow at 320 and 1440", async () => {
+    for (const width of [320, 1440]) {
+      await right.page.setViewportSize({ width, height: 900 });
+      await right.page.waitForTimeout(300);
+      const overflow = await right.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      assert.equal(overflow, 0);
+    }
+  });
+
+  await check("axe has no serious violations on discover and settings", async () => {
+    await right.page.setViewportSize({ width: 390, height: 844 });
+    await right.page.click("[data-tab=discover]");
+    const discover = await axe(right.page);
+    await right.page.click("[data-tab=safety]");
+    await right.page.waitForTimeout(300);
+    const settings = await axe(right.page);
+    assert.deepEqual([...discover, ...settings].filter((v) => /color-contrast|label|button-name|link-name/.test(v)), []);
+  });
+
+  await check("service worker registers", async () => {
+    const active = await right.page.evaluate(async () => Boolean(await navigator.serviceWorker.getRegistration()));
+    assert.equal(active, true);
+  });
+
+  for (const user of [left, right]) {
+    assert.deepEqual(user.errors, []);
+    await user.context.close();
+  }
+
+  await browser.close();
+  app.kill();
+  media.kill();
+  for (const dir of dirs) await rm(dir, { recursive: true, force: true });
+
+  if (failures.length) {
+    console.error(`\n${failures.length} failure(s)`);
+    process.exit(1);
+  }
+  console.log("\nall e2e flows passed");
+}
+
+main().catch(async (err) => {
+  console.error(err);
+  browser?.close();
+  app?.kill();
+  media?.kill();
+  process.exit(1);
+});

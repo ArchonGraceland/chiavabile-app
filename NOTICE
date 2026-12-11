@@ -1,0 +1,13 @@
+chiavabile
+
+This project is a fork of OpenDate by devwithdave:
+https://github.com/devwithdave/OpenDate
+
+OpenDate is distributed under the MIT License. Its copyright notice is kept in
+LICENSE. The upstream commit imported here is pinned in UPSTREAM.md.
+
+Nostr protocol work builds on nostr-tools:
+https://github.com/nbd-wtf/nostr-tools (MIT)
+The browser bundle is vendored as nostr.bundle.js.
+
+QR codes in the key-sync screen use qrcode.min.js (MIT).

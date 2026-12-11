@@ -1,0 +1,221 @@
+if (typeof window === "undefined") globalThis.window = globalThis;
+
+/**
+ * Profile schema, defaults and the relay publish budget.
+ *
+ * nos.lol and nostr.mom reject events over ~64 KB, so a published profile must
+ * stay well below that. Photos are URLs in server mode; local mode publishes
+ * small thumbnails and the budget guard drops them before a relay rejection.
+ */
+
+export const PROFILE_VERSION = 2;
+export const PUBLISH_BUDGET = 55000;
+export const MAX_PHOTOS = 6;
+export const MAX_LOCAL_PHOTOS = 3;
+
+export const LOOKING_FOR = [
+  "Chat",
+  "Dates",
+  "Fun now",
+  "Friends",
+  "Long-term",
+  "Activity partner",
+];
+
+export const BODY_TYPES = [
+  "Slim",
+  "Toned",
+  "Average",
+  "Muscular",
+  "Stocky",
+  "Bear",
+  "Chubby",
+];
+
+export const POSITIONS = [
+  "Top",
+  "Vers top",
+  "Versatile",
+  "Vers bottom",
+  "Bottom",
+  "Side",
+];
+
+export const ENDOWMENT = ["Small", "Average", "Large", "XL"];
+
+export const RELATIONSHIP = ["Single", "Open relationship", "Partnered", "Married", "Complicated"];
+
+export const HIV_STATUS = ["Negative", "Positive, undetectable", "Positive", "Unknown"];
+
+export const YES_NO = ["Yes", "No", "Sometimes"];
+
+export const PREP = ["On PrEP", "Not on PrEP", "Interested"];
+
+export const TESTED = ["This month", "1-3 months ago", "3-6 months ago", "Over 6 months ago", "Never"];
+
+export const LANGUAGES = ["Italian", "English", "French", "Spanish", "German", "Portuguese", "Other"];
+
+export const TRIBES = [
+  "Jock",
+  "Bear",
+  "Otter",
+  "Twink",
+  "Muscle",
+  "Leather",
+  "Geek",
+  "Daddy",
+  "Clean-cut",
+  "Alt",
+];
+
+/** Profile defaults for a men-seeking-men app. */
+export function defaultProfile(locationLabel = "", geohash = "") {
+  return {
+    v: PROFILE_VERSION,
+    name: "",
+    age: 30,
+    locationLabel,
+    geohash,
+    ageMin: 18,
+    ageMax: 99,
+    gender: "Man",
+    interestedIn: ["Men"],
+    heightCm: 0,
+    bodyType: "",
+    position: "",
+    endowment: "",
+    relationship: "",
+    lookingFor: [],
+    hivStatus: "",
+    tested: "",
+    prep: "",
+    condoms: "Sometimes",
+    languages: [],
+    tribes: [],
+    pronouns: "",
+    smoking: "No",
+    marijuana: "No",
+    drugs: "No",
+    alcohol: "Sometimes",
+    jobTitle: "",
+    interests: [],
+    bio: "",
+    prompts: [],
+    photos: [],
+    photoMeta: [],
+    verifiedSelfie: false,
+    seed: false,
+    paused: false,
+    updated_at: 0,
+  };
+}
+
+export function isLocalPhoto(url) {
+  return typeof url === "string" && url.startsWith("data:image/");
+}
+
+/** Byte size of the profile as it would be published. */
+export function profileBytes(profile) {
+  try {
+    return new TextEncoder().encode(JSON.stringify(profile)).length;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Drops local thumbnails until the profile fits, then gives up.
+ * Returns { profile, dropped, bytes }.
+ */
+export function trimForPublish(profile, budget = PUBLISH_BUDGET) {
+  const copy = structuredClone(profile);
+  const dropped = [];
+  while (profileBytes(copy) > budget) {
+    let index = -1;
+    for (let i = copy.photos.length - 1; i >= 0; i--) {
+      if (isLocalPhoto(copy.photos[i])) {
+        index = i;
+        break;
+      }
+    }
+    if (index < 0) break;
+    dropped.push(copy.photos[index]);
+    copy.photos.splice(index, 1);
+    if (Array.isArray(copy.photoMeta)) copy.photoMeta.splice(index, 1);
+  }
+  return { profile: copy, dropped, bytes: profileBytes(copy) };
+}
+
+/** Small profile sent inside a like; never includes the full photo set. */
+export function compactProfileForLike(profile) {
+  const copy = {
+    ...profile,
+    photos: (profile.photos || []).slice(0, 1),
+    photoMeta: (profile.photoMeta || []).slice(0, 1),
+    prompts: (profile.prompts || []).slice(0, 1),
+    bio: String(profile.bio || "").slice(0, 280),
+  };
+  return copy;
+}
+
+/** Normalizes a profile read from a relay, tolerating v1 and junk values. */
+export function normalizeProfile(raw) {
+  const base = defaultProfile();
+  const src = raw && typeof raw === "object" ? raw : {};
+  const profile = { ...base };
+
+  for (const key of Object.keys(base)) {
+    if (!(key in src)) continue;
+    const value = src[key];
+    if (Array.isArray(base[key])) {
+      if (Array.isArray(value)) profile[key] = value.filter((item) => typeof item === "string").slice(0, 24);
+    } else if (typeof base[key] === "number") {
+      const n = Number(value);
+      if (Number.isFinite(n)) profile[key] = n;
+    } else if (typeof base[key] === "boolean") {
+      profile[key] = Boolean(value);
+    } else if (typeof value === "string") {
+      profile[key] = value.slice(0, 2000);
+    }
+  }
+
+  profile.v = PROFILE_VERSION;
+  profile.age = Math.min(99, Math.max(18, Math.round(profile.age || 30)));
+  profile.photos = (Array.isArray(src.photos) ? src.photos : []).filter((url) => typeof url === "string").slice(0, MAX_PHOTOS);
+  profile.photoMeta = (Array.isArray(src.photoMeta) ? src.photoMeta : [])
+    .filter((meta) => meta && typeof meta === "object")
+    .slice(0, MAX_PHOTOS)
+    .map((meta) => ({
+      sha256: String(meta.sha256 || "").slice(0, 64),
+      server: String(meta.server || "").slice(0, 300),
+      local: Boolean(meta.local),
+      w: Number(meta.w) || 0,
+      h: Number(meta.h) || 0,
+      bytes: Number(meta.bytes) || 0,
+    }));
+  profile.prompts = (Array.isArray(src.prompts) ? src.prompts : [])
+    .filter((prompt) => prompt && typeof prompt === "object" && typeof prompt.a === "string")
+    .slice(0, 2)
+    .map((prompt) => ({ q: String(prompt.q || "").slice(0, 120), a: prompt.a.slice(0, 200) }));
+  return profile;
+}
+
+/** Validation errors that block publishing. */
+export function validateProfile(profile) {
+  const errors = [];
+  if (!String(profile.name || "").trim()) errors.push("Add a name.");
+  if (!(profile.age >= 18 && profile.age <= 99)) errors.push("Age must be 18 or over.");
+  if (!String(profile.locationLabel || "").trim() || !profile.geohash) errors.push("Set a home city.");
+  if (!(profile.photos || []).length) errors.push("Add at least one photo.");
+  if (String(profile.bio || "").length > 500) errors.push("Keep the bio under 500 characters.");
+  if ((profile.lookingFor || []).length === 0) errors.push("Pick at least one thing you are looking for.");
+  return errors;
+}
+
+window.ChiavabileSchema = {
+  PROFILE_VERSION, PUBLISH_BUDGET, MAX_PHOTOS, MAX_LOCAL_PHOTOS,
+  LOOKING_FOR, BODY_TYPES, POSITIONS, ENDOWMENT, RELATIONSHIP, HIV_STATUS,
+  YES_NO, PREP, TESTED, LANGUAGES, TRIBES,
+  defaultProfile, isLocalPhoto, profileBytes, trimForPublish,
+  compactProfileForLike, normalizeProfile, validateProfile,
+};

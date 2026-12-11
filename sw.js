@@ -1,92 +1,85 @@
 /**
- * OpenDate - Service Worker for PWA Offline Caching
- * Caches static core assets for instant boot and offline resilience.
+ * chiavabile service worker.
+ * Precaches the shell, serves assets stale-while-revalidate and HTML
+ * network-first so a deploy is picked up on the next navigation.
  */
 
-const CACHE_NAME = 'opendate-v17';
-const CORE_ASSETS = [
-  './',
-  './index.html',
-  './manifest.json',
-  './icon.svg',
-  './icons/share.svg',
-  './icons/block.svg',
-  './css/style.css',
-  './nostr.bundle.js',
-  './qrcode.min.js',
-  './options.js',
-  './js/db.js',
-  './js/crypto.js',
-  './js/geo.js',
-  './js/relay.js',
-  './js/media.js',
-  './js/dealbreakers.js',
-  './js/chat.js',
-  './js/moderation.js',
-  './js/app.js'
+const VERSION = "chiavabile-__BUILD__";
+const SHELL = [
+  "./",
+  "./index.html",
+  "./manifest.json",
+  "./icon.svg",
+  "./icons/block.svg",
+  "./icons/share.svg",
+  "./css/style.css",
+  "./fonts/fonts.css",
+  "./fonts/Archivo-400.woff2",
+  "./fonts/CormorantGaramond-500.woff2",
+  "./fonts/DMMono-400.woff2",
+  "./nostr.bundle.js",
+  "./qrcode.min.js",
+  "./options.js",
+  "./js/db.js",
+  "./js/crypto.js",
+  "./js/geo.js",
+  "./js/relay.js",
+  "./js/media.js",
+  "./js/sanitize.js",
+  "./js/schema.js",
+  "./js/media-settings.js",
+  "./js/dealbreakers.js",
+  "./js/chat.js",
+  "./js/moderation.js",
+  "./js/app.js",
 ];
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(CORE_ASSETS);
-    }).then(() => self.skipWaiting())
-  );
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
-      );
-    }).then(() => self.clients.claim())
-  );
+self.addEventListener("activate", (event) => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) if (key !== VERSION) await caches.delete(key);
+    await self.clients.claim();
+  })());
 });
 
-self.addEventListener('fetch', (event) => {
-  // Only cache GET requests
-  if (event.request.method !== 'GET') return;
+self.addEventListener("message", (event) => {
+  if (event.data === "skip-waiting") self.skipWaiting();
+});
 
-  // Let public relays and Blossom API calls pass through over network
-  const url = event.request.url;
-  if (url.startsWith('ws://') || url.startsWith('wss://') || url.includes('/upload')) {
-    return;
-  }
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.protocol === "ws:" || url.protocol === "wss:") return;
+  if (url.origin !== location.origin) return;
+  if (url.pathname.includes("/upload")) return;
 
-  // Network-first for options config so user taxonomy changes update immediately on refresh
-  if (url.includes('options.js')) {
-    event.respondWith(
-      fetch(event.request).then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200) {
-          const resClone = networkResponse.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, resClone));
-        }
-        return networkResponse;
-      }).catch(() => caches.match(event.request))
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) return cachedResponse;
-      return fetch(event.request).then((networkResponse) => {
-        // Cache new local static assets dynamically
-        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache);
-          });
-        }
-        return networkResponse;
-      });
-    }).catch(() => {
-      // Offline fallback only for HTML navigation requests
-      if (event.request.mode === 'navigate') {
-        return caches.match('./index.html');
+  if (request.mode === "navigate") {
+    event.respondWith((async () => {
+      try {
+        const fresh = await fetch(request);
+        const cache = await caches.open(VERSION);
+        cache.put("./index.html", fresh.clone());
+        return fresh;
+      } catch {
+        return (await caches.match("./index.html")) || new Response("Offline", { status: 503 });
       }
-      return new Response('', { status: 503, statusText: 'Offline asset unavailable' });
-    })
-  );
+    })());
+    return;
+  }
+
+  event.respondWith((async () => {
+    const cached = await caches.match(request);
+    const network = fetch(request).then(async (response) => {
+      if (response.ok) {
+        const cache = await caches.open(VERSION);
+        cache.put(request, response.clone());
+      }
+      return response;
+    }).catch(() => cached);
+    return cached || network;
+  })());
 });

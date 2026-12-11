@@ -8,16 +8,22 @@
 const BASE32 = '0123456789bcdefghjkmnpqrstuvwxyz';
 
 const OFFLINE_HUBS = [
-  { name: 'Charlottesville, VA', lat: 38.0293, lon: -78.4767 },
-  { name: 'Richmond, VA', lat: 37.5407, lon: -77.4360 },
-  { name: 'Lynchburg, VA', lat: 37.4138, lon: -79.1422 },
-  { name: 'Harrisonburg, VA', lat: 38.4496, lon: -78.8689 },
-  { name: 'Roanoke, VA', lat: 37.2710, lon: -79.9414 },
-  { name: 'Washington, DC', lat: 38.9072, lon: -77.0369 },
-  { name: 'Baltimore, MD', lat: 39.2904, lon: -76.6122 },
-  { name: 'Raleigh, NC', lat: 35.7796, lon: -78.6382 },
-  { name: 'Philadelphia, PA', lat: 39.9526, lon: -75.1652 },
-  { name: 'New York, NY', lat: 40.7128, lon: -74.0060 }
+  { name: 'Roma', lat: 41.9028, lon: 12.4964 },
+  { name: 'Milano', lat: 45.4642, lon: 9.1900 },
+  { name: 'Bologna', lat: 44.4949, lon: 11.3426 },
+  { name: 'Firenze', lat: 43.7696, lon: 11.2558 },
+  { name: 'Napoli', lat: 40.8518, lon: 14.2681 },
+  { name: 'Torino', lat: 45.0703, lon: 7.6869 },
+  { name: 'Palermo', lat: 38.1157, lon: 13.3615 },
+  { name: 'Catania', lat: 37.5079, lon: 15.0830 },
+  { name: 'Bari', lat: 41.1171, lon: 16.8719 },
+  { name: 'Venezia', lat: 45.4408, lon: 12.3155 },
+  { name: 'Paris', lat: 48.8566, lon: 2.3522 },
+  { name: 'Berlin', lat: 52.5200, lon: 13.4050 },
+  { name: 'Madrid', lat: 40.4168, lon: -3.7038 },
+  { name: 'Barcelona', lat: 41.3874, lon: 2.1686 },
+  { name: 'London', lat: 51.5074, lon: -0.1278 },
+  { name: 'New York', lat: 40.7128, lon: -74.0060 }
 ];
 
 const OpenDateGeo = {
@@ -117,7 +123,7 @@ const OpenDateGeo = {
    * @returns {string[]} Array of 9 unique 4-character geohashes
    */
   getGeohashWith8Neighbors(centerHash) {
-    if (!centerHash || centerHash.length < 4) return [centerHash || 'dqb8'];
+    if (!centerHash || centerHash.length < 4) return [centerHash || 'sr2y'];
     const hash = centerHash.slice(0, 4);
     const { latitude, longitude, latErr, lonErr } = this.decode(hash);
 
@@ -152,9 +158,12 @@ const OpenDateGeo = {
       const data = await res.json();
       const lat = parseFloat(data.latitude);
       const lon = parseFloat(data.longitude);
-      const city = data.city || '';
+      const city = data.city || data.region || '';
       const region = data.region || '';
-      const label = city && region ? `${city}, ${region}` : (city || region || 'Regional Area');
+      const country = data.country || '';
+      const label = city && country && country !== 'Italy'
+        ? `${city}, ${country}`
+        : (city || region || 'Regional area');
       const geohash = this.encode(lat, lon, 4);
       return { label, geohash };
     } catch (e) {
@@ -181,26 +190,27 @@ const OpenDateGeo = {
       };
     }
 
-    // B: 5-digit US ZIP Code lookup via Zippopotam
+    // B: 5-digit postal code, Italy first then the US
     if (/^\d{5}$/.test(q)) {
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 2500);
-        const res = await fetch(`https://api.zippopotam.us/us/${q}`, { signal: controller.signal });
-        clearTimeout(timeoutId);
-
-        if (res.ok) {
+      for (const country of ['it', 'us']) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 2500);
+          const res = await fetch(`https://api.zippopotam.us/${country}/${q}`, { signal: controller.signal });
+          clearTimeout(timeoutId);
+          if (!res.ok) continue;
           const data = await res.json();
           const place = data.places && data.places[0];
-          if (place) {
-            const lat = parseFloat(place.latitude);
-            const lon = parseFloat(place.longitude);
-            const label = `${place['place name']}, ${place['state abbreviation']}`;
-            return { label, geohash: this.encode(lat, lon, 4) };
-          }
+          if (!place) continue;
+          const lat = parseFloat(place.latitude);
+          const lon = parseFloat(place.longitude);
+          const city = place['place name'] || '';
+          const region = place['state abbreviation'] || place.state || '';
+          const label = country === 'it' ? `${city}, ${region}` : `${city}, ${region}`;
+          return { label, geohash: this.encode(lat, lon, 4) };
+        } catch (err) {
+          console.warn('Postal lookup error:', err);
         }
-      } catch (err) {
-        console.warn('Zippopotam lookup error:', err);
       }
     }
 
@@ -208,8 +218,8 @@ const OpenDateGeo = {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 2500);
-      const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&countrycodes=us&limit=1`;
-      const res = await fetch(url, { signal: controller.signal, headers: { 'Accept': 'application/json' } });
+      const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&q=${encodeURIComponent(q)}&limit=1`;
+      const res = await fetch(url, { signal: controller.signal, headers: { 'Accept': 'application/json', 'Accept-Language': 'en,it' } });
       clearTimeout(timeoutId);
 
       if (res.ok) {
@@ -218,8 +228,10 @@ const OpenDateGeo = {
           const item = items[0];
           const lat = parseFloat(item.lat);
           const lon = parseFloat(item.lon);
-          const parts = (item.display_name || '').split(',');
-          const label = parts.length >= 2 ? `${parts[0].trim()}, ${parts[1].trim()}` : item.display_name;
+          const address = item.address || {};
+          const city = address.city || address.town || address.village || address.municipality || '';
+          const country = address.country || '';
+          const label = city && country && country !== 'Italia' ? `${city}, ${country}` : (city || item.display_name || 'Regional area');
           return { label, geohash: this.encode(lat, lon, 4) };
         }
       }

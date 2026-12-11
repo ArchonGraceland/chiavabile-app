@@ -4,8 +4,8 @@
  * credentials, candidate profiles, transparent likes, and chat threads.
  */
 
-const DB_NAME = 'OpenDate_DB';
-const DB_VERSION = 1;
+const DB_NAME = 'chiavabile_DB';
+const DB_VERSION = 2;
 
 let dbInstance = null;
 
@@ -52,6 +52,12 @@ const OpenDateDB = {
           const messageStore = db.createObjectStore('messages', { keyPath: 'id' });
           messageStore.createIndex('conversationPubkey', 'conversationPubkey', { unique: false });
           messageStore.createIndex('created_at', 'created_at', { unique: false });
+        }
+
+        // Original photo blobs kept on this device, keyed by SHA-256
+        if (!db.objectStoreNames.contains('blobs')) {
+          const blobStore = db.createObjectStore('blobs', { keyPath: 'sha256' });
+          blobStore.createIndex('created_at', 'created_at', { unique: false });
         }
       };
 
@@ -348,6 +354,64 @@ const OpenDateDB = {
   },
 
   /**
+   * Stores an original photo blob under its SHA-256.
+   * @param {string} sha256
+   * @param {Blob} blob
+   * @param {object} meta
+   */
+  async putBlob(sha256, blob, meta = {}) {
+    const db = await this.init();
+    if (!db) return false;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('blobs', 'readwrite');
+        tx.objectStore('blobs').put({ sha256, blob, created_at: Date.now(), ...meta });
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  },
+
+  async getBlob(sha256) {
+    const db = await this.init();
+    if (!db) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('blobs', 'readonly');
+        const req = tx.objectStore('blobs').get(sha256);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    });
+  },
+
+  async deleteBlob(sha256) {
+    const db = await this.init();
+    if (!db) return false;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('blobs', 'readwrite');
+        tx.objectStore('blobs').delete(sha256);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch (e) { resolve(false); }
+    });
+  },
+
+  async getAllBlobs() {
+    const db = await this.init();
+    if (!db) return [];
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction('blobs', 'readonly');
+        const req = tx.objectStore('blobs').getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve([]);
+      } catch (e) { resolve([]); }
+    });
+  },
+
+  /**
    * Retrieves all key-value entries.
    * @returns {Promise<Array>}
    */
@@ -398,3 +462,5 @@ const OpenDateDB = {
 
 window.OpenDateDB = OpenDateDB;
 window.DB = OpenDateDB;
+
+window.ChiavabileDB = OpenDateDB;

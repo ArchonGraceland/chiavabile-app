@@ -1,164 +1,179 @@
 /**
- * OpenDate - Client-Side Safe Media & Blossom Protocol Engine
- * Strips camera EXIF/GPS metadata, scales images to 1080px, compresses to JPEG (0.82),
- * and uploads to Blossom BUD-01 servers signed with kind 24242 Nostr authorization.
+ * chiavabile - media pipeline.
+ *
+ * Every photo is scrubbed of EXIF, scaled, hashed and stored locally first.
+ * Depending on the media mode it is then uploaded to public Blossom servers,
+ * to the member's own Blossom server, or kept local as a small thumbnail.
  */
 
-const BLOSSOM_SERVERS = [
-  'https://blossom.primal.net',
-  'https://nostr.build'
-];
+const DEFAULT_MAX = 1600;
+const LOCAL_MAX = 480;
+const LOCAL_MAX_BYTES = 14 * 1024;
 
-const OpenDateMedia = {
+const ChiavabileMedia = {
+  async sha256Hex(buffer) {
+    const digest = await crypto.subtle.digest("SHA-256", buffer);
+    return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  },
+
+  async compress(file, maxDimension, quality) {
+    const bitmap = await createImageBitmap(file);
+    let { width, height } = bitmap;
+    if (width > maxDimension || height > maxDimension) {
+      if (width > height) {
+        height = Math.round((height * maxDimension) / width);
+        width = maxDimension;
+      } else {
+        width = Math.round((width * maxDimension) / height);
+        height = maxDimension;
+      }
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d", { alpha: false });
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close?.();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+    if (!blob) throw new Error("Could not encode the image.");
+    return { blob, width, height };
+  },
+
   /**
-   * Loads a user-selected File, draws to HTML5 Canvas, resizes to max 1080px,
-   * and exports a clean JPEG (0.82 quality) with all camera/GPS EXIF stripped.
-   * @param {File} file
-   * @param {number} maxDimension
-   * @param {number} quality
-   * @returns {Promise<{blob: Blob, dataUrl: string, sha256Hex: string}>}
+   * Scrubs metadata and returns the full blob plus its hash and a preview URL.
    */
-  async scrubExifAndCompress(file, maxDimension = 1080, quality = 0.82) {
+  async scrubExifAndCompress(file, maxDimension = DEFAULT_MAX, quality = 0.8) {
+    if (!file.type.startsWith("image/")) throw new Error("That file is not an image.");
+    const { blob, width, height } = await this.compress(file, maxDimension, quality);
+    const buffer = await blob.arrayBuffer();
+    const sha256Hex = await this.sha256Hex(buffer);
+    const dataUrl = await this.blobToDataUrl(blob);
+    return { blob, dataUrl, sha256Hex, width, height };
+  },
+
+  async blobToDataUrl(blob) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onerror = () => reject(new Error('Failed to read image file.'));
-      reader.onload = () => {
-        const img = new Image();
-        img.onerror = () => reject(new Error('Failed to load image format.'));
-        img.onload = () => {
-          // Calculate proportional scale
-          let { width, height } = img;
-          if (width > maxDimension || height > maxDimension) {
-            if (width > height) {
-              height = Math.round((height * maxDimension) / width);
-              width = maxDimension;
-            } else {
-              width = Math.round((width * maxDimension) / height);
-              height = maxDimension;
-            }
-          }
-
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-
-          // Draw image to canvas to strip all EXIF metadata tags
-          ctx.drawImage(img, 0, 0, width, height);
-
-          canvas.toBlob(
-            async (blob) => {
-              if (!blob) {
-                return reject(new Error('Canvas export to blob failed.'));
-              }
-
-              // Compute SHA-256 hash of the cleaned binary data
-              const arrayBuffer = await blob.arrayBuffer();
-              const NT = window.NostrTools;
-              let sha256Hex = '';
-
-              if (NT && NT.sha256) {
-                const hashBytes = NT.sha256(new Uint8Array(arrayBuffer));
-                sha256Hex = NT.bytesToHex(hashBytes);
-              } else if (crypto && crypto.subtle) {
-                const hashBuf = await crypto.subtle.digest('SHA-256', arrayBuffer);
-                const hashArr = Array.from(new Uint8Array(hashBuf));
-                sha256Hex = hashArr.map(b => b.toString(16).padStart(2, '0')).join('');
-              }
-
-              const dataUrl = canvas.toDataURL('image/jpeg', quality);
-              resolve({ blob, dataUrl, sha256Hex });
-            },
-            'image/jpeg',
-            quality
-          );
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
     });
   },
 
   /**
-   * Signs a kind: 24242 Blossom BUD-01 upload authorization event.
-   * @param {string} sha256Hex
-   * @param {number} sizeBytes
-   * @param {Uint8Array} secretKey
-   * @returns {object} Finalized Nostr authorization event
+   * Builds a thumbnail small enough to live inside a relay profile.
+   * Steps down quality, then dimension, until it fits the byte cap.
    */
-  createBlossomAuthEvent(sha256Hex, sizeBytes, secretKey) {
+  async makeLocalThumb(blob) {
+    const bitmap = await createImageBitmap(blob);
+    const steps = [
+      [LOCAL_MAX, 0.6], [LOCAL_MAX, 0.5], [400, 0.5], [360, 0.45], [320, 0.4],
+    ];
+    try {
+      for (const [size, quality] of steps) {
+        let { width, height } = bitmap;
+        if (width > size || height > size) {
+          if (width > height) {
+            height = Math.round((height * size) / width);
+            width = size;
+          } else {
+            width = Math.round((width * size) / height);
+            height = size;
+          }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext("2d", { alpha: false }).drawImage(bitmap, 0, 0, width, height);
+        const small = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+        if (!small) continue;
+        if (small.size <= LOCAL_MAX_BYTES) return this.blobToDataUrl(small);
+      }
+      const tiny = await this.compress(blob, 240, 0.35);
+      return this.blobToDataUrl(tiny.blob);
+    } finally {
+      bitmap.close?.();
+    }
+  },
+
+  createBlossomAuthEvent(sha256Hex, sizeBytes, secretKey, action = "upload") {
     const NT = window.NostrTools;
     const now = Math.floor(Date.now() / 1000);
-    const expiration = now + 3600; // 1 hour valid
-
-    const eventTemplate = {
+    return NT.finalizeEvent({
       kind: 24242,
       created_at: now,
       tags: [
-        ['t', 'upload'],
-        ['x', sha256Hex],
-        ['size', sizeBytes.toString()],
-        ['expiration', expiration.toString()]
+        ["t", action],
+        ["x", sha256Hex],
+        ["size", String(sizeBytes)],
+        ["expiration", String(now + 3600)],
       ],
-      content: 'Upload authorization for OpenDate profile photo'
-    };
-
-    return NT.finalizeEvent(eventTemplate, secretKey);
+      content: "chiavabile photo upload",
+    }, secretKey);
   },
 
-  /**
-   * Uploads the scrubbed image blob to Blossom protocol server.
-   * Falls back to local dataUrl if servers are unreachable or offline.
-   * @param {Blob} blob
-   * @param {string} sha256Hex
-   * @param {Uint8Array} secretKey
-   * @param {string} fallbackDataUrl
-   * @returns {Promise<string>} Public image URL or local dataUrl
-   */
-  async uploadToBlossom(blob, sha256Hex, secretKey, fallbackDataUrl) {
-    if (!secretKey || !window.NostrTools) {
-      return fallbackDataUrl;
-    }
-
-    try {
-      const authEvent = this.createBlossomAuthEvent(sha256Hex, blob.size, secretKey);
-      const authHeader = 'Nostr ' + btoa(JSON.stringify(authEvent));
-
-      for (const server of BLOSSOM_SERVERS) {
+  async uploadBlob(blob, sha256Hex, secretKey, settings) {
+    const servers = window.ChiavabileMediaSettings.uploadTargets(settings);
+    if (!servers.length || !secretKey || !window.NostrTools) return [];
+    const authHeader = "Nostr " + btoa(JSON.stringify(this.createBlossomAuthEvent(sha256Hex, blob.size, secretKey)));
+    const uploaded = [];
+    for (const server of servers) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 10000);
+        const res = await fetch(`${server}/upload`, {
+          method: "PUT",
+          headers: { Authorization: authHeader, "Content-Type": "image/jpeg" },
+          body: blob,
+          signal: controller.signal,
+        });
+        clearTimeout(timer);
+        if (!res.ok) continue;
+        let url = "";
         try {
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 6000);
-
-          const res = await fetch(`${server}/upload`, {
-            method: 'PUT',
-            headers: {
-              'Authorization': authHeader,
-              'Content-Type': 'image/jpeg'
-            },
-            body: blob,
-            signal: controller.signal
-          });
-          clearTimeout(timeoutId);
-
-          if (res.ok) {
-            const data = await res.json();
-            if (data && data.url) {
-              return data.url;
-            }
-            return `${server}/${sha256Hex}.jpg`;
-          }
-        } catch (e) {
-          console.warn(`Blossom upload failed for ${server}:`, e.message);
+          url = (await res.json()).url || "";
+        } catch {
+          url = `${server}/${sha256Hex}.jpg`;
         }
+        if (url) uploaded.push({ url, server });
+      } catch (err) {
+        console.warn(`Upload failed on ${server}:`, err.message);
       }
-    } catch (err) {
-      console.warn('Blossom authorization error:', err);
     }
+    return uploaded;
+  },
 
-    // Graceful offline/local fallback
-    return fallbackDataUrl;
-  }
+  async deleteRemote(url, sha256Hex, secretKey) {
+    if (!url || !secretKey) return false;
+    try {
+      const { origin } = new URL(url);
+      const auth = this.createBlossomAuthEvent(sha256Hex, 0, secretKey, "delete");
+      const res = await fetch(`${origin}/${sha256Hex}.jpg`, {
+        method: "DELETE",
+        headers: { Authorization: "Nostr " + btoa(JSON.stringify(auth)) },
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  },
+
+  /** Resolves a broken remote photo from the on-device copy. */
+  async localFallback(sha256) {
+    if (!sha256) return "";
+    const db = window.OpenDateDB || window.DB;
+    const record = db ? await db.getBlob(sha256) : null;
+    if (!record?.blob) return "";
+    return URL.createObjectURL(record.blob);
+  },
+
+  async requestPersistence() {
+    if (!navigator.storage?.persist) return "unsupported";
+    if (await navigator.storage.persisted()) return "granted";
+    return (await navigator.storage.persist()) ? "granted" : "denied";
+  },
 };
 
-window.OpenDateMedia = OpenDateMedia;
-window.MediaEngine = OpenDateMedia;
+window.ChiavabileMedia = ChiavabileMedia;
+window.OpenDateMedia = ChiavabileMedia;
+window.MediaEngine = ChiavabileMedia;

@@ -1,0 +1,19 @@
+{
+  "name": "chiavabile-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Free, sovereign, men-seeking-men dating on Nostr and Blossom",
+  "license": "MIT",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "node tests/e2e/run.mjs",
+    "media-server": "node media-server/server.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "axe-core": "^4.10.2"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "chiavabile-media-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Minimal Blossom BUD-01 server for chiavabile photos",
+  "license": "MIT",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "nostr-tools": "^2.10.4"
+  }
+}
