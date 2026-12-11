@@ -15,6 +15,7 @@ const COPY = [
   "manifest.json",
   "sw.js",
   "icon.svg",
+  "favicon.ico",
   "og.jpg",
   "robots.txt",
   "sitemap.xml",
