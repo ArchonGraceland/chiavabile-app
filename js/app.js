@@ -736,10 +736,12 @@ class ChiavabileApp {
         try { this.regionalRelaySubscription.close(); } catch (e) {}
       }
 
-      this.regionalRelaySubscription = relay.subscribeRegionalProfiles(boundingCells, async (profile) => {
+      this.regionalRelaySubscription = relay.subscribeRegionalProfiles(boundingCells, async (incoming) => {
         // Exclude own profile
-        if (this.identity && profile.pubkey === this.identity.pubkey) return;
-        profile = Schema.normalizeProfile(profile);
+        if (this.identity && incoming.pubkey === this.identity.pubkey) return;
+        const profile = Schema.normalizeProfile(incoming);
+        profile.pubkey = incoming.pubkey;
+        profile.created_at = incoming.created_at;
 
         // Exclude blocked or community-suppressed profiles
         if (moderation && (await moderation.isBlocked(profile.pubkey) || await moderation.isSuppressedByCommunity(profile.pubkey))) return;
@@ -1994,6 +1996,10 @@ class ChiavabileApp {
       await relay.publishProfile(profile, p.geohash, this.identity.secretKey);
       if (dropped.length) this.showToast(`Published without ${dropped.length} local photo${dropped.length > 1 ? 's' : ''}: relay size limit.`);
       else this.showToast('Profile published.');
+      if (db && !(await db.get('published_once'))) {
+        await db.set('published_once', true);
+        this.switchTab('discover');
+      }
     }
     if (mediaError) mediaError.textContent = '';
   }
