@@ -64,7 +64,7 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     event.respondWith((async () => {
       try {
-        const fresh = await fetch(request);
+        const fresh = await fetch(request.url, { redirect: "follow", credentials: "same-origin" });
         if (fresh && fresh.status) return fresh;
       } catch {}
       return (await caches.match(request))
