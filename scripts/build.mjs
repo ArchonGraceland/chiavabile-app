@@ -10,6 +10,7 @@ const COPY = [
   "fonts",
   "img",
   "qrcode.min.js",
+  "options.js",
   "nostr.bundle.js",
   "manifest.json",
   "sw.js",

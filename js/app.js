@@ -1772,14 +1772,16 @@ class ChiavabileApp {
             ${Array.from({ length: maxPhotos }, (_, idx) => {
               const photoUrl = photos[idx];
               return `
-                <div class="photo-grid-slot ${idx === 0 ? 'primary-slot' : ''}" data-slot="${idx}" role="button" tabindex="0">
-                  ${photoUrl ? `
-                    <img src="${photoUrl}" alt="Photo ${idx + 1}" loading="lazy" decoding="async" />
-                    <button type="button" class="photo-slot-delete" data-delete="${idx}" title="Remove photo" aria-label="Remove photo ${idx + 1}">&times;</button>
-                  ` : `
-                    <div class="photo-slot-plus">+</div>
-                    <span class="photo-slot-label">${idx === 0 ? 'Cover' : `#${idx + 1}`}</span>
-                  `}
+                <div class="photo-grid-slot ${idx === 0 ? 'primary-slot' : ''}" data-slot="${idx}">
+                  <button type="button" class="photo-slot-hit" data-slot="${idx}" aria-label="${photoUrl ? `Replace photo ${idx + 1}` : `Add photo ${idx + 1}`}">
+                    ${photoUrl ? `
+                      <img src="${photoUrl}" alt="Photo ${idx + 1}" loading="lazy" decoding="async" />
+                    ` : `
+                      <span class="photo-slot-plus">+</span>
+                      <span class="photo-slot-label">${idx === 0 ? 'Cover' : `#${idx + 1}`}</span>
+                    `}
+                  </button>
+                  ${photoUrl ? `<button type="button" class="photo-slot-delete" data-delete="${idx}" title="Remove photo" aria-label="Remove photo ${idx + 1}">&times;</button>` : ""}
                 </div>`;
             }).join('')}
           </div>
@@ -1883,14 +1885,6 @@ class ChiavabileApp {
       const slot = event.target.closest('[data-slot]');
       if (slot) this.triggerPhotoUpload(Number(slot.dataset.slot));
     });
-    grid?.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      const slot = event.target.closest('[data-slot]');
-      if (!slot) return;
-      event.preventDefault();
-      this.triggerPhotoUpload(Number(slot.dataset.slot));
-    });
-
     container.querySelectorAll('[data-single]').forEach((button) => {
       button.addEventListener('click', () => {
         const key = button.dataset.single;
