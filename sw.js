@@ -62,7 +62,11 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.includes("/upload")) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request));
+    event.respondWith(fetch(request).catch(async () =>
+      (await caches.match(request))
+      || (await caches.match("./index.html"))
+      || new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain" } })
+    ));
     return;
   }
 
