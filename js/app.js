@@ -881,6 +881,35 @@ class ChiavabileApp {
     }
   }
 
+  renderDebugView() {
+    const container = document.getElementById('discoverContainer');
+    if (!container) return;
+    const paint = (note) => {
+      const relay = window.OpenDateRelay;
+      const report = {
+        build: (document.querySelector('.app-foot')?.textContent.match(/build (\w+)/) || [])[1] || '',
+        ua: navigator.userAgent,
+        geohash: this.currentGeohash,
+        label: this.locationLabel,
+        identity: this.identity?.pubkey || null,
+        serviceWorker: Boolean(navigator.serviceWorker?.controller),
+        relays: relay?.relays ? relay.relays() : [],
+        filters: this.discoverFilters,
+        allCandidates: (this.allCandidates || []).length,
+        queue: this.candidateQueue.length,
+        seeds: (this.allCandidates || []).filter((c) => c.testProfile).length,
+        errors: window.__bootErrors || [],
+      };
+      container.innerHTML = `
+        <div class="state-box">
+          <div class="state-title">Debug</div>
+          <pre style="white-space: pre-wrap; text-align: left; font-size: 12px; line-height: 1.5;">${esc(JSON.stringify(report, null, 2))}${note ? `\n\n${esc(note)}` : ''}</pre>
+        </div>`;
+    };
+    paint('');
+    this.loadCandidates().then(() => paint('reload finished')).catch((e) => paint(`reload failed: ${e}`));
+  }
+
   renderDiscoverView() {
     const container = document.getElementById('discoverContainer');
     if (!container) return;
@@ -2694,6 +2723,11 @@ class ChiavabileApp {
     if (!hash) return;
     if (hash.startsWith('#/settings')) {
       this.switchTab('safety');
+      return;
+    }
+    if (hash.startsWith('#/debug')) {
+      this.switchTab('discover');
+      this.renderDebugView();
       return;
     }
     const profileMatch = hash.match(/^#u=(npub1[0-9a-z]+)/i);
