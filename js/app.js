@@ -886,11 +886,12 @@ class ChiavabileApp {
     if (!container) return;
 
     const activeFilterCount = this.getActiveFilterCount();
+    this.seedCount = (this.allCandidates || []).filter((c) => c.testProfile).length;
     const toolbarHtml = `
       <div class="discover-toolbar">
         <div style="display: flex; align-items: baseline; gap: 8px;">
           <h1 class="discover-title">Discover</h1>
-          <span class="discover-candidate-count">${this.candidateQueue.length} nearby</span>
+          <span class="discover-candidate-count">${this.candidateQueue.length} nearby · ${this.seedCount || 0} test</span>
         </div>
         <button type="button" class="filter-trigger-btn ${activeFilterCount > 0 ? 'has-active' : ''}" onclick="window.app.openFilterModal()" aria-label="Filter candidates">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle;">
@@ -908,7 +909,9 @@ class ChiavabileApp {
         <div class="state-box">
           <div class="state-title">No Profiles Match Your Filters</div>
           <div class="state-desc">
-            ${activeFilterCount > 0
+            ${this.discoverFilters?.testOnly
+              ? 'No test profiles are loaded yet. They stream from the relays, so check the connection and tap Refresh Region.'
+              : activeFilterCount > 0
               ? `You have ${activeFilterCount} active filter${activeFilterCount > 1 ? 's' : ''} applied near ${esc(this.locationLabel)}. Try broadening your criteria to see more candidates.`
               : `No one has published in this grid yet. Nearby is a rough neighbourhood cell, so try another city or be the first here.`}
           </div>
@@ -1241,6 +1244,7 @@ class ChiavabileApp {
       activeOnly: false,
       showNew: true,
       vouchedOnly: false,
+      testOnly: false,
     };
   }
 
@@ -1257,6 +1261,7 @@ class ChiavabileApp {
     if (f.activeOnly) count++;
     if (!f.showNew) count++;
     if (f.vouchedOnly) count++;
+    if (f.testOnly) count++;
     return count;
   }
 
@@ -1272,6 +1277,7 @@ class ChiavabileApp {
       const ageDays = (Date.now() / 1000 - (c.first_published || c.updated_at || 0)) / 86400;
       if (ageDays >= 7 && (c.vouched || 0) < 2) return false;
       if (f.vouchedOnly && (c.vouched || 0) < 2) return false;
+    if (f.testOnly && !c.testProfile) return false;
     }
     const age = c.age || 30;
     if (age < (f.ageMin || 18) || age > (f.ageMax || 99)) return false;
@@ -1353,6 +1359,7 @@ class ChiavabileApp {
         <label class="check-row"><input type="checkbox" id="filterActiveOnly" ${f.activeOnly ? 'checked' : ''} /> Active in the last 7 days</label>
         <label class="check-row"><input type="checkbox" id="filterShowNew" ${f.showNew ? 'checked' : ''} /> Show profiles in their first week</label>
         <label class="check-row"><input type="checkbox" id="filterVouched" ${f.vouchedOnly ? 'checked' : ''} /> Vouched by two members only</label>
+        <label class="check-row"><input type="checkbox" id="filterTestOnly" ${f.testOnly ? 'checked' : ''} /> Test profiles only</label>
       </div>
     `;
 
@@ -1378,12 +1385,14 @@ class ChiavabileApp {
     const activeEl = document.getElementById('filterActiveOnly');
     const newEl = document.getElementById('filterShowNew');
     const vouchedEl = document.getElementById('filterVouched');
+    const testEl = document.getElementById('filterTestOnly');
     if (minEl) this.discoverFilters.ageMin = int(minEl.value, 18, 99, 18);
     if (maxEl) this.discoverFilters.ageMax = int(maxEl.value, 18, 99, 99);
     if (verifiedEl) this.discoverFilters.verifiedOnly = verifiedEl.checked;
     if (activeEl) this.discoverFilters.activeOnly = activeEl.checked;
     if (newEl) this.discoverFilters.showNew = newEl.checked;
     if (vouchedEl) this.discoverFilters.vouchedOnly = vouchedEl.checked;
+    if (testEl) this.discoverFilters.testOnly = testEl.checked;
     const db = window.OpenDateDB || window.DB;
     if (db) await db.set('discover_filters', this.discoverFilters);
     document.getElementById('filterModal')?.classList.add('hidden');
