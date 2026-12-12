@@ -171,10 +171,19 @@ const Reputation = {
   },
 
   async appeal() {
-    const mine = await pubkey();
-    if (!mine) return false;
-    await publish(K.APPEAL, [["p", mine], ["t", "appeal"]], "Appeal");
-    await cacheSet(`reports:${mine}`, 0);
+    const identity = window.app?.identity;
+    const moderation = window.OpenDateModeration;
+    if (!identity?.pubkey || !moderation) return false;
+    const template = {
+      kind: K.APPEAL,
+      created_at: now(),
+      tags: [["p", identity.pubkey], ["t", "appeal"]],
+      content: "Appeal",
+    };
+    const mined = await moderation.minePowBackground(template, 20);
+    const event = window.NostrTools.finalizeEvent(mined, identity.secretKey);
+    await relay().publishEvent(event);
+    await cacheSet(`reports:${identity.pubkey}`, 0);
     return true;
   },
 

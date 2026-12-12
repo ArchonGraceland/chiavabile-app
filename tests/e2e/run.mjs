@@ -75,6 +75,7 @@ async function newUser(name) {
   await page.evaluate(async () => {
     const p = await window.OpenDateDB.get("my_profile");
     p.verifiedSelfie = true;
+    p.vouched = 2;
     p.todayPhotoTs = Math.floor(Date.now() / 1000);
     p.first_published = Math.floor(Date.now() / 1000) - 8 * 86400;
     p.updated_at = Math.floor(Date.now() / 1000);

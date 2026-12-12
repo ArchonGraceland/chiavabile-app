@@ -1078,6 +1078,11 @@ class ChiavabileApp {
     });
     document.getElementById('vouchBtn')?.addEventListener('click', async (event) => {
       const ok = await window.ChiavabileReputation.vouch(c.pubkey);
+      if (ok) {
+        c.vouched = (c.vouched || 0) + 1;
+        const queued = this.candidateQueue.find((item) => item.pubkey === c.pubkey);
+        if (queued) queued.vouched = c.vouched;
+      }
       this.showToast(ok ? 'Vouched.' : 'Already vouched, or this is you.');
       event.target.textContent = ok ? 'Vouched' : 'Vouch';
       this.renderTrust(c);
@@ -1249,6 +1254,8 @@ class ChiavabileApp {
       if (!c.verifiedSelfie) return false;
       if ((c.photos || []).length < 3 || String(c.bio || "").length < 120 || (c.prompts || []).length < 2) return false;
       if (!f.showNew && c.first_published && Date.now() / 1000 - c.first_published < 7 * 86400) return false;
+      const ageDays = (Date.now() / 1000 - (c.first_published || c.updated_at || 0)) / 86400;
+      if (ageDays >= 7 && (c.vouched || 0) < 2) return false;
       if (f.vouchedOnly && (c.vouched || 0) < 2) return false;
     }
     const age = c.age || 30;
