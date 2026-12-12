@@ -131,6 +131,9 @@ async function main() {
     await page.locator("#keyModal").waitFor({ state: "visible", timeout: 10000 });
     assert.match(await page.locator("#keyValue").innerText(), /^nsec1/);
     await page.click("#keySavedBtn");
+    await page.locator("#keyModal").waitFor({ state: "hidden", timeout: 5000 });
+    assert.equal(await page.evaluate(() => window.app.activeTab), "discover");
+    await page.click("[data-tab=profile]");
     await page.locator("#profileForm").waitFor({ timeout: 5000 });
     await context.close();
   });
