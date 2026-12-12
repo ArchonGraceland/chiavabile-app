@@ -231,6 +231,14 @@ async function main() {
   });
 
   await check("like, match and encrypted chat", async () => {
+    const leftNpub = await left.page.evaluate(() => window.app.identity.npub);
+    await right.page.goto(`${BASE}/#u=${leftNpub}`);
+    await right.page.evaluate(() => window.app.handleHashRoute());
+    for (let i = 0; i < 20; i++) {
+      const title = await right.page.locator(".card-title").innerText().catch(() => "");
+      if (title.includes("Flow Left")) break;
+      await right.page.waitForTimeout(300);
+    }
     if (!(await right.page.locator(".tab-btn[data-tab=discover]").getAttribute("class")).includes("active")) await right.page.click("[data-tab=discover]");
     await right.page.locator("#likeBtn").waitFor({ state: "visible", timeout: 10000 });
     await right.page.click("#likeBtn");

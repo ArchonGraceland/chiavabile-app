@@ -16,6 +16,7 @@ class ChiavabileApp {
     this.activeTab = 'discover';
     this.candidateQueue = [];
     this.allCandidates = [];
+    this.pinnedPubkey = null;
     this.currentCandidatePhotoIndex = 0;
     this.discoverFilters = this.getDefaultFilters();
     this.activeLikeCandidate = null;
@@ -1072,6 +1073,7 @@ class ChiavabileApp {
       if (passed && this.allCandidates) {
         this.allCandidates = this.allCandidates.filter(x => x.pubkey !== passed.pubkey);
       }
+      if (passed && passed.pubkey === this.pinnedPubkey) this.pinnedPubkey = null;
       this.renderDiscoverView();
     });
 
@@ -1276,7 +1278,14 @@ class ChiavabileApp {
   }
 
   sortQueue() {
-    if (this.candidateQueue.length > 10) this.candidateQueue.sort((a, b) => this.candidateScore(b) - this.candidateScore(a));
+    if (this.candidateQueue.length > 10) {
+      const pinned = this.pinnedPubkey;
+      this.candidateQueue.sort((a, b) => {
+        if (a.pubkey === pinned) return -1;
+        if (b.pubkey === pinned) return 1;
+        return this.candidateScore(b) - this.candidateScore(a);
+      });
+    }
   }
 
   applyFiltersToQueue() {
@@ -2676,6 +2685,7 @@ class ChiavabileApp {
       if (profile) {
         const normalized = Schema.normalizeProfile(profile);
         normalized.pubkey = profile.pubkey;
+        this.pinnedPubkey = profile.pubkey;
         this.allCandidates = [normalized, ...this.allCandidates.filter((c) => c.pubkey !== profile.pubkey)];
         this.applyFiltersToQueue();
         this.switchTab('discover');
