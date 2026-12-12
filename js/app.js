@@ -828,6 +828,7 @@ class ChiavabileApp {
         this.sortQueue();
         if (this.activeTab === 'discover') this.renderDiscoverView();
       }
+      if (this.debugMode) this.renderDebugView(false);
       return;
     }
 
@@ -882,7 +883,7 @@ class ChiavabileApp {
     }
   }
 
-  renderDebugView() {
+  renderDebugView(reload = true) {
     const container = document.getElementById('discoverContainer');
     if (!container) return;
     const paint = (note) => {
@@ -904,11 +905,11 @@ class ChiavabileApp {
       container.innerHTML = `
         <div class="state-box">
           <div class="state-title">Debug</div>
-          <pre style="white-space: pre-wrap; text-align: left; font-size: 12px; line-height: 1.5;">${esc(JSON.stringify(report, null, 2))}${note ? `\n\n${esc(note)}` : ''}</pre>
+          <pre style="white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; font-size: 12px; line-height: 1.5;">${esc(JSON.stringify(report, null, 2))}${note ? `\n\n${esc(note)}` : ''}</pre>
         </div>`;
     };
     paint('');
-    this.loadCandidates().then(() => paint('reload finished')).catch((e) => paint(`reload failed: ${e}`));
+    if (reload) this.loadCandidates().then(() => paint('reload finished')).catch((e) => paint(`reload failed: ${e}`));
   }
 
   renderDiscoverView() {
