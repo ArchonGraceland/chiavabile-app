@@ -350,7 +350,7 @@ class ChiavabileApp {
         const db = window.OpenDateDB || window.DB;
         const ack = db ? await db.get('key_ack') : false;
         if (!ack) this.showKeyModal();
-        else this.switchTab('profile');
+        else this.switchTab('discover');
       });
     }
     if (openSyncFromLandingBtn) {
@@ -862,7 +862,11 @@ class ChiavabileApp {
 
     switch (this.activeTab) {
       case 'discover':
-        this.renderDiscoverView();
+        try {
+          this.renderDiscoverView();
+        } catch (err) {
+          this.renderDiscoverError(err);
+        }
         break;
       case 'likes':
         this.renderLikesView();
@@ -881,6 +885,21 @@ class ChiavabileApp {
         this.renderSafetyView();
         break;
     }
+  }
+
+  renderDiscoverError(err) {
+    const container = document.getElementById('discoverContainer');
+    if (!container) return;
+    console.error('Discover render failed:', err);
+    container.innerHTML = `
+      <div class="state-box">
+        <div class="state-title">The deck did not render</div>
+        <div class="state-desc">${esc(String(err && err.message || err))}</div>
+        <div style="display: flex; gap: 8px; justify-content: center; margin-top: 12px;">
+          <button type="button" class="btn btn-secondary" onclick="window.app.loadCandidates().then(() => window.app.renderDiscoverView())">Try Again</button>
+          <a class="btn btn-primary" href="#/debug">Debug Report</a>
+        </div>
+      </div>`;
   }
 
   renderDebugView(reload = true) {
