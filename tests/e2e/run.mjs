@@ -51,7 +51,7 @@ async function newUser(name) {
   const errors = [];
   page.on("pageerror", (err) => errors.push(err.message));
   page.on("console", (msg) => { if (msg.type() === "error") errors.push(msg.text()); });
-  await page.goto(BASE, { waitUntil: "networkidle" });
+  await page.goto(BASE, { waitUntil: "domcontentloaded" });
   await page.click("#startBrowsingBtn");
   await page.click("#keySavedBtn");
   await page.waitForTimeout(300);
@@ -97,7 +97,7 @@ async function check(name, fn) {
 }
 
 async function dismissLanding(page) {
-  await page.goto(BASE, { waitUntil: "networkidle" });
+  await page.goto(BASE, { waitUntil: "domcontentloaded" });
   if (await page.locator("#landingModal").isVisible().catch(() => false)) {
     await page.click("#startBrowsingBtn");
     await page.waitForTimeout(500);
@@ -123,7 +123,7 @@ async function main() {
   await check("onboarding shows a key and stores it", async () => {
     const context = await browser.newContext();
     const page = await context.newPage();
-    await page.goto(BASE, { waitUntil: "networkidle" });
+    await page.goto(BASE, { waitUntil: "domcontentloaded" });
     await page.click("#startBrowsingBtn");
     await page.locator("#keyModal").waitFor({ state: "visible", timeout: 10000 });
     assert.match(await page.locator("#keyValue").innerText(), /^nsec1/);
