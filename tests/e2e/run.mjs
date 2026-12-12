@@ -266,6 +266,7 @@ async function main() {
           pubkey: "b".repeat(64), name: "Block Target", age: 33, locationLabel: "Roma", geohash: window.app.currentGeohash,
           bio: "block me", photos: [], lookingFor: ["Chat"], updated_at: Date.now() / 1000,
         }];
+        window.app.pinnedPubkey = "b".repeat(64);
         window.app.applyFiltersToQueue();
         window.app.renderDiscoverView();
       });
@@ -293,6 +294,7 @@ async function main() {
         photos: ["javascript:alert(1)", "https://blossom.primal.net/8310cd71ab2a4efed16c8a1b029b713be829fc7b580f93ad7eda86e087e042f1.jpg", "https://blossom.primal.net/8310cd71ab2a4efed16c8a1b029b713be829fc7b580f93ad7eda86e087e042f1.jpg"], prompts: [{ q: "A", a: "B" }, { q: "C", a: "D" }],
         lookingFor: ["Chat"], verifiedSelfie: true, seed: true, first_published: Date.now() / 1000 - 30 * 86400, updated_at: Date.now() / 1000,
       }];
+      window.app.pinnedPubkey = "a".repeat(64);
       window.app.applyFiltersToQueue();
       window.app.renderDiscoverView();
     });
