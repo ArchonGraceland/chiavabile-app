@@ -265,7 +265,7 @@ const Reputation = {
     const store = db();
     const profile = window.app?.myProfile || {};
     const age = await this.ageDays(profile);
-    const vouched = (await this.vouches(await pubkey())) >= 2;
+    const vouched = (profile.vouched || 0) >= 2;
     let limit = age < 7 ? 10 : age < 30 ? 30 : 50;
     if (profile.verifiedSelfie && vouched) limit = 100;
     const day = new Date().toISOString().slice(0, 10);
