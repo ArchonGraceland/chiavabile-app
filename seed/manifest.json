@@ -1,13 +1,13 @@
 {
   "tag": "chiavabile-seed",
-  "updatedAt": 1797084769,
+  "updatedAt": 1797085590,
   "profiles": [
     {
       "slug": "01",
       "name": "Marco",
-      "city": "Roma",
+      "city": "Manhattan",
       "pubkey": "a4eb464ab2e30bddbc342a743f6b65ec206bde7f68d3355122c252e1dc3ac6f7",
-      "eventId": "dab21f45ebb7642651c9263917ea4644b67c15b9a91f5c5500eff0b639302988",
+      "eventId": "c0ee777ebded542554d1e6c86f0e0546107b858f477dbb6c113f63f1f5ca497b",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -15,9 +15,9 @@
     {
       "slug": "02",
       "name": "Luca",
-      "city": "Roma",
+      "city": "Brooklyn",
       "pubkey": "21563758f6478ee689bde30caa7a89304d026726267f24807fb53ca97b41ea8a",
-      "eventId": "9e2fa0a728b064a8c1bb0d26a8f4261a6403c1236c0dcec402a62c420918cafb",
+      "eventId": "66676bcd940aa40482d1e5a35e077a54fc6bdfc3ba7a5a7e67ee882e3eafe7ae",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -25,9 +25,9 @@
     {
       "slug": "03",
       "name": "Paolo",
-      "city": "Roma",
+      "city": "Queens",
       "pubkey": "6f5fa48cd685bc96d8f07f382b90fbc71c755110a0000d81ccb08759310bb2df",
-      "eventId": "fe4e5a041f0adc968eb748ebe10c240a6d06ee19e5021e1cb297702d4574b796",
+      "eventId": "13b782df3ca2d2a8d36a328d1bb3f5f32e13cd599b0937ba9b1be492d6230548",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -35,9 +35,9 @@
     {
       "slug": "04",
       "name": "Davide",
-      "city": "Roma",
+      "city": "Bronx",
       "pubkey": "025ef697f05cf4b86328293f588ddd76403d91ab8c947986e2abbb8406ad626d",
-      "eventId": "457bf5e532f6461cc33726aef4d1b73af686428c3d40c4dfdaabec2b37bdcb8b",
+      "eventId": "4ff7f9f5cdad56a40d02d4bcf313198de05e919edeb8ea51931d3136a4173eb3",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -45,9 +45,9 @@
     {
       "slug": "05",
       "name": "Andrea",
-      "city": "Milano",
+      "city": "Staten Island",
       "pubkey": "a0155b9dce1897af9f9cdf5be32ddfc40272fb53906a20686cbe06efa53d2476",
-      "eventId": "d985eacfb4f0250c2bdd07f4b5d93e2a770420e890759b3cadc4f485152f012d",
+      "eventId": "a4bf4423c8ba61053a328ba3e8a68414a65b8dce12fd0d4b785195c189126b8e",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -55,9 +55,9 @@
     {
       "slug": "06",
       "name": "Stefano",
-      "city": "Milano",
+      "city": "Manhattan",
       "pubkey": "b74cf5d99dab3c0adbcd7352416c22ab88a08dbb85a4aa259944de23c49ee91b",
-      "eventId": "352d88b888a3ce65eddad2c9576fb7aed548b5a5ba26dad04f0bb698aece163c",
+      "eventId": "39623abe70a21054557986d3138cd4c7d36a40d66d9ecb636500d26ea86049ed",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -65,9 +65,9 @@
     {
       "slug": "07",
       "name": "Matteo",
-      "city": "Milano",
+      "city": "Brooklyn",
       "pubkey": "bdc1d6ce7ec367093effe00efbe2802c0552ca310e8a5b72dbffffb817a84215",
-      "eventId": "1145a03065f4df85e73eaad19f77542fe388d3a33364b0141abc17f27a731ca1",
+      "eventId": "fdb2841a25ef2e2909d3c445fca26e4ba0d9524681d1a9db2412e99d648dc848",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -75,9 +75,9 @@
     {
       "slug": "08",
       "name": "Giulio",
-      "city": "Bologna",
+      "city": "Queens",
       "pubkey": "6a8db24ef377ba687c9958f691e1fe531b27fec37d92270e5f8f3b96752f00dd",
-      "eventId": "4ca04c9b87513421673ec061808c91256b80fa91e4fad9a4109aac304f8e3974",
+      "eventId": "98aa912ea44bdbc965cf2eb50a2ee621bb820d5ce0584fbc60190d715ad1faa6",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -85,9 +85,9 @@
     {
       "slug": "09",
       "name": "Riccardo",
-      "city": "Bologna",
+      "city": "Bronx",
       "pubkey": "b6657991368ace9f4b43f6dec990b795c3d9f386d1ae395f31d388e096566c14",
-      "eventId": "25699e3b8e5f4ba100ac4dadf2e91d4ddfe04e1fe5934a0732e9eee72a598c42",
+      "eventId": "2f51bf05e9638c11cbbc72a829a99eca62e90808fb9d119b2d59e5e080e37546",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -95,9 +95,9 @@
     {
       "slug": "10",
       "name": "Tommaso",
-      "city": "Firenze",
+      "city": "Staten Island",
       "pubkey": "97b868e6b5860e37cd03e4e1af87894559ccecd641c0cc004cac41c49affe9ce",
-      "eventId": "e73d3f874e66bc8596396ec4e6173ed53bbedf9dd6a91f2d90e167775130ba36",
+      "eventId": "1fbb75e802ed96f472a94117c7af64e7d89b346386681f16788984d6d12e07b9",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -105,9 +105,9 @@
     {
       "slug": "11",
       "name": "Alessio",
-      "city": "Napoli",
+      "city": "Manhattan",
       "pubkey": "019309d7603e98949572800138b2f07058dc90ef62c2463b0cb5493c82f31c39",
-      "eventId": "a77430b7dc7081016745eb500b66e6a218126c34f9099fcfa8f0b59ad9450f03",
+      "eventId": "489dc5d54760ff57d66a939189acc7d97ae451ee5b107219403b580e49dbb637",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -115,9 +115,9 @@
     {
       "slug": "12",
       "name": "Fabio",
-      "city": "Napoli",
+      "city": "Brooklyn",
       "pubkey": "772b84228e1932745ee4b4925178c1ceec03b5cab39a4499ea752abbaa1e01d3",
-      "eventId": "0811a8a4af29eff52075cda9f59bf557bd3e83499ab5509c08aecbeaaa386a5a",
+      "eventId": "5546218aa9e6e2bd2f5d88263542689e8e3961ad752a29be5e212761df1aa7fa",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -125,9 +125,9 @@
     {
       "slug": "13",
       "name": "Enrico",
-      "city": "Torino",
+      "city": "Queens",
       "pubkey": "15d4d46141e09852a5f429d45e817b71fae41287fb3a03f2a410b9746b31e319",
-      "eventId": "4b874591ffec04f97a2e06eb33857b9a137dd08717667b7aea439f0e4cb19f10",
+      "eventId": "c81496cbea96e77941ec09ee5e2290012a8e8c63d495ea3985a88cba8ab8b780",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -135,9 +135,9 @@
     {
       "slug": "14",
       "name": "Salvo",
-      "city": "Palermo",
+      "city": "Bronx",
       "pubkey": "897e7532eb2d96589f8de581c52ad6c5593c31133ae53ab3a556c236bb4f00ae",
-      "eventId": "8e8761a137fd8b4ea0cdd60303d0fed67c0825f6326e2253680f3baa03dedce2",
+      "eventId": "de214b868aa06f7e37fb2704d4912042e46c23a89817f55dea812e37d884f923",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -145,9 +145,9 @@
     {
       "slug": "15",
       "name": "Pietro",
-      "city": "Parigi",
+      "city": "Staten Island",
       "pubkey": "c0f7ba7e573284aa03b3d1d94af224097900dadf7d132dc770c5b4e48817dc1e",
-      "eventId": "518eb55fd34a7b00047afdaf54164237828aed6ea1e32404932e9a63b5c082d6",
+      "eventId": "1ea76556765b60c51349ddec2536c4b50f09d109c22f1c737f023e437baa51fd",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -155,9 +155,9 @@
     {
       "slug": "16",
       "name": "Nico",
-      "city": "Berlino",
+      "city": "Manhattan",
       "pubkey": "1007720790e6bd62a672fa41196c0e05a0fc430d8e3dce3dcbdfebc01309d1c1",
-      "eventId": "3f8717e01cf39bc28cbdd8cb92e4b80f45b1c5a9ca3874b5f2d31e1fb798bdef",
+      "eventId": "f7e1893d2844bd489b0ef0bf3c9ec1671af96375d3112eb0db6f8d3e10395698",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -165,9 +165,9 @@
     {
       "slug": "17",
       "name": "Chris",
-      "city": "New York",
+      "city": "Brooklyn",
       "pubkey": "04a6998788a8b4f9942503a5c173935dffffaa48d0ff006209ecc267924912d8",
-      "eventId": "4e3599f5dba802dd8c84fae4b9522bd8ffb71446b72e30e25f4b010965ebc277",
+      "eventId": "c8545890e1d23b124860e5bd3d5b1c9b12b05e60b86202f856fea9dcf2ecece5",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -175,9 +175,9 @@
     {
       "slug": "18",
       "name": "Rafa",
-      "city": "New York",
+      "city": "Queens",
       "pubkey": "e5220d687bf00bf44ca713dab97e92aefe3b6d509b3ddcf6de25af3915f72b55",
-      "eventId": "e83a8cb2cc1edb8a46c0f799586348f66ba9a7f8291592fbcf1635cb3f7a3591",
+      "eventId": "84a41d3e81c5b8037c18ecf7be8e3b77377a897b4fb8041daa018af43617f92e",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -185,9 +185,9 @@
     {
       "slug": "19",
       "name": "Jon",
-      "city": "New York",
+      "city": "Bronx",
       "pubkey": "644e7239a211ffd2f6344eb572bad320858e4749f575700f92959dbb277649ef",
-      "eventId": "c841cddff97756f0f478d05c63c7d17baba8d59c298330d213c95ba319a20903",
+      "eventId": "9d683b9d7f8140cf21229eba904d2ad114dcff23f6af12732fae449c4b79d634",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -195,9 +195,9 @@
     {
       "slug": "20",
       "name": "Malik",
-      "city": "New York",
+      "city": "Staten Island",
       "pubkey": "b48fac365e4b83b07a82599c39250b5f497b2c442dab61961342f0c398ed23da",
-      "eventId": "e7ce88f58683d985d2576aaeb3b0349b5e6285068b742a07b4ec1234f659f86a",
+      "eventId": "f308fb10fb2c18c3cbb344f812a21c8e201c151f6e725b6a03471d0857fef5df",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -205,9 +205,9 @@
     {
       "slug": "21",
       "name": "Theo",
-      "city": "New York",
+      "city": "Manhattan",
       "pubkey": "46f71cf0be1be2bd8ad8176801ebb258abc18d5d491747560975281024b1fc86",
-      "eventId": "ccb1afb87ad3e6a33ef2f96801183d5128f3db5ad53f4c790c77542b44ea2b94",
+      "eventId": "eeef5dede4362faaa3c7f766dceb113266238d4e1967f26be9d3d7b926a1035c",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -215,19 +215,19 @@
     {
       "slug": "22",
       "name": "Frank",
-      "city": "New York",
+      "city": "Brooklyn",
       "pubkey": "45338fac476201ae7f4f2f4b7a62461914157a8bf0847bcc27dd4c4279e07439",
-      "eventId": "06f89dff906834aa0b3e72c34d7d253d6ad614189f13343afe6d007232132048",
+      "eventId": "d0a4c70eb5cb03735facc0d81573824cd4c3384b040e1beeeec5e1c2d1c72985",
       "acks": 1,
       "firstSeenAt": 1797084769,
-      "deletedAt": 1797084907
+      "deletedAt": 0
     },
     {
       "slug": "23",
       "name": "Ray",
-      "city": "Brooklyn",
+      "city": "Queens",
       "pubkey": "cd001fbdc08005fe58414df8a6d9a2159a6f0e123e6a427f9361cdfe67bcfcf7",
-      "eventId": "608974791d308bdc25f2d7243ae855ccc32739e978c77fe749b23eb6347986f3",
+      "eventId": "6a9001408c02e3cdea90256bff6dbc4db15d5840fd8fcaf1e2811f8fab4ad8ec",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -235,9 +235,9 @@
     {
       "slug": "24",
       "name": "Michael",
-      "city": "Manhattan",
+      "city": "Bronx",
       "pubkey": "3dde00f72277f17edf3636dc64d554fffb251adf2c316d0cb8d45035e39e3e1f",
-      "eventId": "380cb26489e26c8e427dc9c6ca63520b87abdee981085812e75b9ff02c7ec4d0",
+      "eventId": "da7b92711ee2a13b9d1632f0ed6ec5365818a1f4a3db537057cdbed765f3cb7d",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -245,9 +245,9 @@
     {
       "slug": "25",
       "name": "Rico",
-      "city": "Queens",
+      "city": "Staten Island",
       "pubkey": "83ce3e602449085bfcf95b11c0e50574903da82b456ad49694ad337533c02f54",
-      "eventId": "1ba1332be317eeedb76056f28d41c627983fedd7cf95cf5ecc78fe73816f15f4",
+      "eventId": "00b341a26a31eb11d5e2aa9af0c016f3f850bc1b4f163f4a035a067cb7c14c46",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0

@@ -92,7 +92,7 @@ const OpenDateRelay = {
         kinds: [30078],
         '#d': ['opendate-v1-profile'],
         '#g': geohashes,
-        limit: 100
+        limit: 500
       };
 
       const sub = pool.subscribeMany(this.relays(), [filter], {
