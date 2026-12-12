@@ -787,7 +787,9 @@ class ChiavabileApp {
       if (this.seedRelaySubscription) {
         try { this.seedRelaySubscription.close(); } catch (e) {}
       }
-      this.seedRelaySubscription = relay.subscribeTestProfiles((incoming) => this.ingestCandidate(incoming));
+      if (relay.subscribeTestProfiles) {
+        this.seedRelaySubscription = relay.subscribeTestProfiles((incoming) => this.ingestCandidate(incoming));
+      }
     }
 
     // 3. Filter candidates
