@@ -129,19 +129,21 @@ class ChiavabileApp {
   async fetchBackgroundIpLocation() {
     const db = window.OpenDateDB || window.DB;
     const savedGeo = db ? await db.get('user_geohash') : null;
-    if (savedGeo) return;
+    const manualAt = db ? await db.get('user_geo_manual_at') : 0;
+    if (savedGeo && manualAt && Date.now() - manualAt < 7 * 86400000) return;
 
     const geo = window.OpenDateGeo || window.Geo;
     if (geo && geo.getIpLocation) {
       try {
         const ipLoc = await geo.getIpLocation();
-        if (ipLoc) {
+        if (ipLoc && ipLoc.geohash !== this.currentGeohash) {
           this.currentGeohash = ipLoc.geohash;
           this.locationLabel = ipLoc.label;
           this.updateLocationBadge();
           if (db) {
             await db.set('user_geohash', this.currentGeohash);
             await db.set('user_location_label', this.locationLabel);
+            await db.set('user_geo_manual_at', Date.now());
           }
           if (this.myProfile && !this.myProfile.locationLabel) {
             this.myProfile.locationLabel = ipLoc.label;
@@ -286,6 +288,7 @@ class ChiavabileApp {
             if (db) {
               await db.set('user_geohash', this.currentGeohash);
               await db.set('user_location_label', this.locationLabel);
+              await db.set('user_geo_manual_at', Date.now());
             }
             this.updateLocationBadge();
             if (locModal) locModal.classList.add('hidden');
@@ -316,6 +319,7 @@ class ChiavabileApp {
           if (db) {
             await db.set('user_geohash', this.currentGeohash);
             await db.set('user_location_label', this.locationLabel);
+            await db.set('user_geo_manual_at', Date.now());
           }
           this.updateLocationBadge();
           if (locModal) locModal.classList.add('hidden');
@@ -778,52 +782,11 @@ class ChiavabileApp {
         try { this.regionalRelaySubscription.close(); } catch (e) {}
       }
 
-      this.regionalRelaySubscription = relay.subscribeRegionalProfiles(boundingCells, async (incoming) => {
-        // Exclude own profile
-        if (this.identity && incoming.pubkey === this.identity.pubkey) return;
-        const profile = Schema.normalizeProfile(incoming);
-        profile.pubkey = incoming.pubkey;
-        profile.created_at = incoming.created_at;
-
-        // Exclude blocked or community-suppressed profiles
-        if (moderation && (await moderation.isBlocked(profile.pubkey) || await moderation.isSuppressedByCommunity(profile.pubkey))) return;
-        if (window.ChiavabileReputation && await window.ChiavabileReputation.hidden(profile.pubkey)) return;
-
-        // Cache in local IndexedDB
-        if (db) await db.saveProfile(profile);
-
-        if (!this.allCandidates) this.allCandidates = [];
-        const existingIdx = this.allCandidates.findIndex(c => c.pubkey === profile.pubkey);
-        if (existingIdx === -1) {
-          this.allCandidates.push(profile);
-          if (this.candidateMatchesFilters(profile)) {
-            this.candidateQueue.push(profile);
-            this.sortQueue();
-            if (this.activeTab === 'discover') this.renderDiscoverView();
-          }
-        } else {
-          const existing = this.allCandidates[existingIdx];
-          const incomingTime = profile.updated_at || profile.created_at || 0;
-          const existingTime = existing.updated_at || existing.created_at || 0;
-          if (incomingTime >= existingTime) {
-            this.allCandidates[existingIdx] = profile;
-            const qIdx = this.candidateQueue.findIndex(c => c.pubkey === profile.pubkey);
-            const matches = this.candidateMatchesFilters(profile);
-            if (qIdx !== -1) {
-              if (matches) {
-                this.candidateQueue[qIdx] = profile;
-              } else {
-                this.candidateQueue.splice(qIdx, 1);
-              }
-              if (this.activeTab === 'discover') this.renderDiscoverView();
-            } else if (matches) {
-              this.candidateQueue.push(profile);
-              this.sortQueue();
-              if (this.activeTab === 'discover') this.renderDiscoverView();
-            }
-          }
-        }
-      });
+      this.regionalRelaySubscription = relay.subscribeRegionalProfiles(boundingCells, (incoming) => this.ingestCandidate(incoming));
+      if (this.seedRelaySubscription) {
+        try { this.seedRelaySubscription.close(); } catch (e) {}
+      }
+      this.seedRelaySubscription = relay.subscribeTestProfiles((incoming) => this.ingestCandidate(incoming));
     }
 
     // 3. Filter candidates
@@ -839,6 +802,54 @@ class ChiavabileApp {
 
     this.allCandidates = unblocked;
     this.applyFiltersToQueue();
+  }
+
+  async ingestCandidate(incoming) {
+    const db = window.OpenDateDB || window.DB;
+    const moderation = window.OpenDateModeration || window.ModerationEngine;
+
+    if (this.identity && incoming.pubkey === this.identity.pubkey) return;
+    const profile = Schema.normalizeProfile(incoming);
+    profile.pubkey = incoming.pubkey;
+    profile.created_at = incoming.created_at;
+
+    if (moderation && (await moderation.isBlocked(profile.pubkey) || await moderation.isSuppressedByCommunity(profile.pubkey))) return;
+    if (window.ChiavabileReputation && await window.ChiavabileReputation.hidden(profile.pubkey)) return;
+
+    if (db) await db.saveProfile(profile);
+
+    if (!this.allCandidates) this.allCandidates = [];
+    const existingIdx = this.allCandidates.findIndex(c => c.pubkey === profile.pubkey);
+    if (existingIdx === -1) {
+      this.allCandidates.push(profile);
+      if (this.candidateMatchesFilters(profile)) {
+        this.candidateQueue.push(profile);
+        this.sortQueue();
+        if (this.activeTab === 'discover') this.renderDiscoverView();
+      }
+      return;
+    }
+
+    const existing = this.allCandidates[existingIdx];
+    const incomingTime = profile.updated_at || profile.created_at || 0;
+    const existingTime = existing.updated_at || existing.created_at || 0;
+    if (incomingTime < existingTime) return;
+
+    this.allCandidates[existingIdx] = profile;
+    const qIdx = this.candidateQueue.findIndex(c => c.pubkey === profile.pubkey);
+    const matches = this.candidateMatchesFilters(profile);
+    if (qIdx !== -1) {
+      if (matches) {
+        this.candidateQueue[qIdx] = profile;
+      } else {
+        this.candidateQueue.splice(qIdx, 1);
+      }
+      if (this.activeTab === 'discover') this.renderDiscoverView();
+    } else if (matches) {
+      this.candidateQueue.push(profile);
+      this.sortQueue();
+      if (this.activeTab === 'discover') this.renderDiscoverView();
+    }
   }
 
   render() {

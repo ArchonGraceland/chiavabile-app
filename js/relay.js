@@ -122,6 +122,41 @@ const OpenDateRelay = {
   },
 
   /**
+   * Test profiles carry a tag and are shown in every region.
+   */
+  subscribeTestProfiles(onProfileCallback) {
+    const pool = this.getPool();
+    if (!pool) return null;
+
+    try {
+      const filter = {
+        kinds: [30078],
+        '#d': ['opendate-v1-profile'],
+        '#t': ['chiavabile-seed'],
+        limit: 200
+      };
+
+      const sub = pool.subscribeMany(this.relays(), [filter], {
+        onevent(event) {
+          try {
+            const profile = JSON.parse(event.content);
+            profile.pubkey = event.pubkey;
+            profile.created_at = event.created_at;
+            onProfileCallback(profile, event);
+          } catch (e) {
+            console.warn('Failed to parse seed profile JSON:', e);
+          }
+        }
+      });
+
+      return sub;
+    } catch (err) {
+      console.warn('Seed subscription error:', err);
+      return null;
+    }
+  },
+
+  /**
    * Subscribes to incoming NIP-59 Gift Wrap events addressed to the user.
    * @param {string} userPubkey
    * @param {function} onGiftWrapCallback
