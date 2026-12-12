@@ -1,0 +1,340 @@
+# chiavabile working plan
+
+Living document for continuing work on chiavabile.com. Read this first when a
+new session starts, then check `git log` and the live site, because both move.
+
+Last updated: 2026-12-12 (build `2186c0f`).
+
+## How to use this
+
+- Sections 1–4 are the map and the rules.
+- Sections 5–9 are the tooling you will need to change anything safely.
+- Section 10 is the honest gap list.
+- Sections 11–12 are the commercial thinking, not committed scope.
+- Section 13 is the order to build in. Section 15 is the first hour of a new
+  session.
+
+Keep this file current when a decision changes. Prefer appending a dated line
+under Decision log over rewriting history.
+
+## 1. Snapshot
+
+| Item | Value |
+| --- | --- |
+| Product | chiavabile.com, men-seeking-men dating app |
+| Status | Live, pre-density, seed profiles as test data |
+| Stack | Static PWA, no backend, Nostr kind 30078 profiles, NIP-17 chat, Blossom media |
+| Repo | `ArchonGraceland/chiavabile-app`, public, MIT fork of `devwithdave/OpenDate` |
+| Local checkout | `/home/dverchere/chiavabile-app` |
+| Hosting | Vercel project `chiavabile-app` (`prj_6M2c5LGbrcOI612vGNiAgwvQ6I2I`), team `team_3QGOH2gaQBtEyFzCX7wtsP7X` |
+| Domains | apex and `www` are aliases on this project, assigned after every deploy; `www` 308s to apex |
+| Sibling sites | `v1.chiavabile.com` old app, `old.chiavabile.com` Four Times site, both untouched |
+| Tests | 23 unit, 14 Playwright flows, axe scan, overflow sweep 320/1440 |
+
+There is no account server, no email, no password, no central moderation and
+no payment processing yet. Identity is an nsec held in IndexedDB, with a forced
+backup step.
+
+## 2. Product definition
+
+Free, open dating for men who like men, built so that effort rather than money
+does the filtering. Profiles carry MSM-specific fields: position, build,
+looking-for, HIV/PrEP/testing, tribes, languages. Primary surfaces are Discover,
+Likes, Chats, Me and Settings.
+
+Positioning: privacy and ownership. Photos can stay local, go to public Blossom,
+or go to a server the man runs. Discovery works on coarse geohashes, so only a
+neighbourhood cell is published, and EXIF is stripped.
+
+The fork keeps upstream MIT credit in `LICENSE`, `NOTICE`, `UPSTREAM.md` and
+the footer of `open-source.html`.
+
+## 3. Architecture
+
+- `index.html` shell, `css/style.css`, `js/app.js` controller.
+- Engines loaded before the controller: `db.js` (IndexedDB), `crypto.js`,
+  `geo.js`, `relay.js`, `media.js`, `dealbreakers.js`, `chat.js`,
+  `moderation.js`, `reputation.js`.
+- Every local script tag carries `?v=__BUILD__` so the service worker cannot
+  pair a new `app.js` with an old engine. Do not add an unversioned local
+  script.
+- `sw.js` is versioned per build, network-first for navigation, cache-first
+  with background refresh for assets, and pre-caches the shell.
+- `media-server/` is a standalone BUD-01 Blossom host with signed uploads,
+  delete, Docker, Caddy and systemd units. It is also the basis of the hosting
+  product in section 11.
+- `scripts/build.mjs` copies to `dist`, stamps `__BUILD__` from
+  `VERCEL_GIT_COMMIT_SHA` (falling back to local HEAD) and refuses nothing.
+- Discovery uses `#g` geohash tags over nine cells. Kind 30078 with
+  `d=opendate-v1-profile`, 30-day expiration.
+- Trust events: vouch 30079, meet 30080, jury 30081, invite 30082, appeal
+  30083, report 1984, deletion 5. PoW 20/22 bits on reports and appeals.
+- Relays in use: `relay.primal.net`, `nos.lol`, `nostr.mom`, plus
+  `nostr.wine` and `snort.social` as fallbacks in `js/relay.js`.
+
+## 4. Rules of the codebase
+
+- No backend. Anything that needs a server belongs in `media-server/` or a
+  clearly separate optional service.
+- Profile publish budget is 55 KB; six photos maximum.
+- Seeds bypass the publish gate; normal profiles need a verified selfie, three
+  photos, two prompts, a 120-character bio, and two vouches after seven days.
+- Deck order: verified 4, vouch ×3, meet ×2, replyRate/50, recency. Re-sort on
+  every insert. A deep link pins its target until passed.
+- Every deploy needs an explicit alias assignment; a `v1` deploy can steal the
+  apex otherwise. See `DEPLOY.md`.
+- `npm test`, `npm run test:e2e` and `npm run build` must pass before a push.
+- Handcrafted e2e profiles must set `window.app.pinnedPubkey` after replacing
+  `allCandidates`, or live seeds push them off the card.
+- Browser verification runs against production with Playwright and an explicit
+  Chromium executable path; module resolution must start inside the repo.
+
+## 5. Test profile system
+
+25 seeds live in `seed/photos`, keys in `seed/keys.json`, public key and event
+mapping in `seed/manifest.json`. All are tagged:
+
+- body: `seed: true`, `seedTag: "chiavabile-seed"`, `seedSlug`, `testProfile: true`
+- event tag: `["t", "chiavabile-seed"]`
+- card badge: bronze `TEST`
+
+All 25 sit in cell `dr5r` with borough labels, so a New York visitor sees them.
+They also load in every region through `subscribeTestProfiles` (`#t` filter), so
+the demo does not depend on location.
+
+Seed profiles are fictional demo data. They do not answer likes.
+
+Commands:
+
+```sh
+node scripts/seed-profiles.mjs           # republish all, about 4 minutes
+node scripts/delete-seeds.mjs            # list with pubkeys and deleted state
+node scripts/delete-seeds.mjs 23 24 25   # NIP-09 delete by slug
+node scripts/delete-seeds.mjs --all
+```
+
+Deletion is relay best-effort, keys stay so a profile can be republished, and
+photos stay on Blossom. Slug 22 (Frank) was deleted once as a test, then
+restored by a republish.
+
+## 6. Diagnostics
+
+- `/#/debug` prints build, user agent, geohash, relays, filters, candidate and
+  seed counts, and captured errors, refreshing as events arrive.
+- The Discover toolbar shows `<n> nearby · <m> test`; Filter has “Test profiles
+  only”. If a device reports `0 test`, the seed stream is broken rather than
+  filtered.
+- A boot watchdog paints a banner if `window.app` never appears.
+- A render exception in the deck shows a message with Try Again and a Debug
+  Report link.
+
+## 7. Deploy runbook
+
+1. `npm test`
+2. `npm run test:e2e`
+3. `npm run build`
+4. commit, `git push origin main`
+5. wait about 50 seconds, list production deployments, take the READY one for
+   the new SHA
+6. `vercel__assign_alias` for `chiavabile.com`, then `www.chiavabile.com` with
+   redirect `chiavabile.com`
+7. smoke test apex 200, `www` 308, `v1` 200, `old` 200, and one asset
+8. verify the changed flow in a browser against production
+
+`DEPLOY.md` still describes the unfinished domain move: apex and `www` remain
+project domains on the `v1` project, which is why step 6 exists. Removing them
+there and adding them to `chiavabile-app` ends the manual step.
+
+## 8. Verification patterns that work
+
+- Launch Chromium with
+  `/home/dverchere/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`.
+- Dismiss landing and key modals with `classList.add('hidden')` rather than
+  clicking through overlays.
+- Set region through `#locationBtn`, `#locInput`, `#saveLocBtn`.
+- Like flow: `#likeBtn`, `#likeNoteInput`, `#confirmLikeBtn`, toast `#appToast`.
+- Deck walk: read `.card-title`, click `#passBtn`, wait ~350 ms.
+- Check `documentElement.scrollWidth - clientWidth` at 390 and 1280.
+
+## 9. Shipped work
+
+| Area | Commits |
+| --- | --- |
+| Fork and brand | `fa71cd3`, `3b45597`, `4b311cf` |
+| Service worker and offline shell | `facc864`, `60a2796`, `afbcaf9`, `45f4bfe`, `12809a0`, `becf98d`, `2896b38`, `d792024` |
+| Domain move | `65c95d0`, `DEPLOY.md` |
+| Effort hurdles | `9a725a5`, `9b877aa`, `14530f5`, `113869f`, `83ee52b` |
+| Club-site link removal | `4ec6a8f` |
+| Relay-path latency | `5e378ec`, `96f6f23` |
+| Seed deck ordering and deep-link pin | `78ceed7`, `df4026f` |
+| Seed tagging and manifest | `4dcf4b7`, `683ac7b` |
+| New York seeds and 500-event window | `8e657d9`, `ca80575` |
+| Visibility fixes | `4ce488f`, `ff987df`, `b828d29`, `b200b52`, `184e79d`, `4af6106`, `2186c0f` |
+| Debug tooling | `2ab37f0`, `dcb08b5`, `ef9b5d8` |
+
+Deployments are listed in Vercel; the most recent good build at the time of
+writing is `dpl_3kmvmx9fBtyvHyux4TdQUbXkZ5TX` (`2186c0f`).
+
+## 10. Known gaps and sharp edges
+
+- No Web Push. Likes and matches are only seen while the app is open.
+- No central moderation. Public relays can rate-limit or drop events.
+- Reply rate and meet count are self-reported.
+- Device cap only warns on a second profile.
+- Jury duty is a public vote list, not assigned panels.
+- Seed profiles never reply; they are set dressing.
+- The deck still shows old Playwright accounts (`Flow Left`, `Own User`,
+  `zz accept`) after the 25 seeds. Deleting them needs their keys, which live
+  only in past browser profiles.
+- Two ProfileIDs/keys exist per person in places: nsec backup is the only
+  recovery.
+- No analytics. Decisions currently rest on manual observation.
+- `seed/keys.json` holds secret keys in the repo. The seeds are public by
+  design, so this is acceptable; do not reuse them for real accounts.
+- Engine globals still carry the `OpenDate` prefix (`OpenDateDB`, `OpenDateRelay`
+  and so on). Renaming them is optional churn, not a correctness issue.
+- `verify-bears.mjs` in the root is a scratch script, not a test.
+
+## 11. Monetization
+
+Principle: browsing stays free. Charge for things with a real cost or a direct
+line to local demand. A messaging paywall starves a network this thin.
+
+Ranked by fit:
+
+| Idea | Effort | Revenue | Fit |
+| --- | --- | --- | --- |
+| Managed relay and photo hosting | Medium | $3–8/mo each | High, pays real costs |
+| Venue and event sponsorship by city | Medium | $50–300/wk per venue | High, local |
+| Paid human verification | Low | $8 one-time | High, cuts catfish |
+| Photographer referral | Low | 20% of $75–150 | Medium |
+| Affiliate gear, prep, travel | Low | 3–10% | Low, passive |
+| Pro conveniences | Medium-high | $3–5/mo | Medium, needs licence check |
+| Concierge onboarding and matchmaking | Low | $30 + $100–200/mo | Medium-high ticket |
+| City Index reports | Medium | $99 each | Low volume, PR value |
+| Extra invite packs | Low | $5 for five | Low |
+| White-label and module licensing | High | $2k + $200/mo | Distracting early |
+| Grants | Low | $10k–50k | Do this early |
+| Lightning tips | Very low | $20–100/mo | Baseline |
+
+Avoid: ad networks, trackers, selling profile data, app-store wrappers before
+retention, and a paywall on messaging.
+
+### Hosting, the lead candidate
+
+What is sold: `<name>.host.chiavabile.com` for photos and a relay URL for
+profile events, with a quota. 1 GB at $3/mo, 10 GB at $8/mo, custom domain
+$5/mo, EU or US region.
+
+Build it shared and multi-tenant first: one relay and one Blossom per region,
+per-pubkey ACL, NIP-42 AUTH on writes, public reads.
+
+Provisioning: plan page → Lightning invoice (BTCPay or LNbits) or Stripe
+Checkout → webhook writes an account row keyed by npub, allocates a subdomain,
+adds an ACL entry with a 30-day expiry → confirmation shows both URLs and a
+deep link that prefills them. Wildcard DNS and Caddy on-demand TLS handle
+certificates.
+
+Enforcement: kind 24242 verification already exists in `media-server/`; add the
+ACL lookup and quota check on that path. Cron expires entitlements, flips to
+read-only for 30 days, then archives.
+
+Costs: Hetzner CX22 about €4/mo per region, R2 at $0.015/GB-month with free
+egress through Cloudflare, restic backups to B2. Support, roughly 10 minutes
+per tenant per month, is the real cost; the model needs 150–200 tenants before
+it is interesting. Never offer unlimited storage.
+
+App work needed: a hosting section in Settings, `?relay=` and `?server=` deep
+links. Own-server mode already accepts a Blossom URL, so a manual first
+version needs no app changes.
+
+### Sponsorship
+
+One sponsored card per city per week, signed kind 30084 with `g` and expiry,
+labelled Sponsored, priced $50/wk secondary and $200–300/wk in New York.
+Report impressions and taps, bundle a promo code.
+
+### Verification
+
+$8 human review: short live video, name and age checked, 12-month badge, $5
+renewal.
+
+### Pro conveniences
+
+Travel mode, undo pass, who-liked-me, height and tribe filters, read receipts.
+Needs a small licence signer per npub because MIT code is bypassable.
+
+### Data and licensing
+
+Quarterly City Index, aggregate only. Later, license the reputation module or a
+white-label build.
+
+### Payment rails
+
+Lightning for tips, invites and subscriptions; Stripe with Stripe Tax for
+hosting and venue invoices. Charge up front, 7-day refund.
+
+## 12. Roadmap
+
+**Phase 0, done.** Fork, brand, hurdles, seed deck, debug tooling, deploy
+discipline.
+
+**Phase 1, density.** Invite men in New York, watch reply rates, tune the deck,
+decide whether to delete the stale e2e accounts, remove the last OpenDate copy,
+ship Web Push, finish the domain move in `DEPLOY.md`.
+
+**Phase 2, first revenue.** Hosting waitlist and ten hand-provisioned tenants,
+one sponsor pilot, verification badge. Ship the licence signer.
+
+**Phase 3, scale.** Second region, custom domains, City Index, grants,
+white-label conversations.
+
+## 13. Decision log
+
+- 2026-12-11: fork OpenDate rather than build from scratch; MIT credit kept.
+- 2026-12-12: six client-side effort hurdles shipped before any growth work.
+- 2026-12-12: three muscle-bear seeds added, later expanded to 25 and moved to
+  New York to make the demo legible.
+- 2026-12-12: seeds tagged and given a delete script instead of a second app.
+- 2026-12-12: engines versioned by build after a stale `relay.js` broke one
+  device; the boot watchdog and `#/debug` stay as permanent tools.
+- 2026-12-12: hosting chosen as the lead monetization idea because it pays for
+  itself and needs no gate on browsing.
+
+## 14. Risks and compliance
+
+- Payments bring VAT, refunds, DMCA and 18+ obligations. Hosting adds an agent
+  address and a takedown runbook.
+- Public relays are the availability floor; assume events can vanish and never
+  promise durability without hosting.
+- Seed keys in the repo mean anyone can publish as a seed.
+- The apex is still attached to the v1 project at the DNS level; a v1 deploy
+  can steal it until `DEPLOY.md` is finished.
+
+## 15. First hour of a new session
+
+```sh
+cd /home/dverchere/chiavabile-app
+git pull
+npm test && npm run test:e2e
+curl -sS -o /dev/null -w "%{http_code}\n" https://chiavabile.com/
+```
+
+Check the footer build against `git log -1`, then check `/#/debug` on the live
+site. Read section 10 before choosing work. Ask before deleting data, keys or
+deployments.
+
+## 16. File map
+
+| Path | Purpose |
+| --- | --- |
+| `js/app.js` | controller, deck, tabs, debug view |
+| `js/relay.js` | relay pool, regional and seed subscriptions |
+| `js/reputation.js` | vouches, reports, jury, appeals, hidden cache |
+| `js/schema.js` | profile shape, normalization, publish budget |
+| `seed/` | photos, keys, manifest |
+| `scripts/seed-profiles.mjs` | publish seeds and rewrite manifest |
+| `scripts/delete-seeds.mjs` | NIP-09 deletion by slug |
+| `media-server/` | standalone Blossom host and hosting basis |
+| `tests/e2e/run.mjs` | browser suite, local relay fixtures |
+| `DEPLOY.md` | aliases, domain move, smoke tests |

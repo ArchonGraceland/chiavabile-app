@@ -4,6 +4,8 @@ Free, open, men-seeking-men dating. A fork of [OpenDate](https://github.com/devw
 
 No account server. No paywall. No email or password. Identity is a Nostr keypair; messages are NIP-17 gift wraps; discovery uses coarse geohashes. Photos are scrubbed on the device and can stay on the device, go to public Blossom servers, or go to a server you run yourself.
 
+Working plan, decisions and the monetization backlog live in [PLAN.md](PLAN.md). Read it before changing scope.
+
 ## Run
 
 ```sh
