@@ -63,6 +63,19 @@ tests/
 
 Every mode keeps the original locally first. Profiles are capped at 55 KB because `nos.lol` and `nostr.mom` reject larger events.
 
+## Small hurdles
+
+The app is deliberately effort-priced, never cash-priced:
+
+- camera verification with a random gesture before a profile enters the deck;
+- three photos, two prompts and a 120-character bio to publish;
+- one like per profile with a required note, a daily budget, and a block when more than five incoming likes are unanswered;
+- matches expire after seven days of silence;
+- first messages need 15 characters, two unanswered messages in a row are capped, and new accounts get 10 messages a day;
+- reports need a category, 40 characters and proof-of-work; three independent reports hide a profile; appeals and a five-member jury reverse it;
+- vouches, meet confirmations and reply rate rank the deck;
+- three invites a month, with a lost slot when an invitee collects three reports.
+
 ## Nostr
 
 - Profiles are kind 30078 with the `opendate-v1-profile` d-tag, so chiavabile and OpenDate users see each other.

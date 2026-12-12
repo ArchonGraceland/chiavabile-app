@@ -88,6 +88,15 @@ class ChiavabileApp {
       }
     }
 
+    if (this.identity && db) {
+      const seen = (await db.get("device_profiles")) || [];
+      if (!seen.includes(this.identity.pubkey)) {
+        seen.push(this.identity.pubkey);
+        await db.set("device_profiles", seen);
+        if (seen.length > 1) this.showToast("Another profile has used this device.");
+      }
+    }
+
     // Check for mobile QR login hash (#login=nsec...) or a profile link
     await this.checkLoginHash();
     window.addEventListener('hashchange', () => this.handleHashRoute());
@@ -96,6 +105,7 @@ class ChiavabileApp {
     await this.loadCandidates();
     await this.updateLikesCount();
     this.syncOwnProfileFromRelays();
+    this.renewOwnProfile();
 
     // 7. Render initial active view, then open any deep link
     this.render();
@@ -181,6 +191,7 @@ class ChiavabileApp {
             created_at: wrapEvent.created_at
           });
         }
+        await window.ChiavabileReputation?.recordIncomingLike();
         this.showToast('You received a new transparent like.');
         await this.updateLikesCount();
         if (this.activeTab === 'likes') this.renderLikesView();
@@ -345,6 +356,12 @@ class ChiavabileApp {
     }
 
     document.getElementById('keySavedBtn')?.addEventListener('click', async () => {
+      const code = document.getElementById('inviteInput')?.value || '';
+      if (code && window.ChiavabileReputation) {
+        const inviter = await window.ChiavabileReputation.redeemInvite(code);
+        if (inviter) this.myProfile.invited_by = inviter;
+        else this.showToast('Invite code not found. You can still continue.');
+      }
       const db = window.OpenDateDB || window.DB;
       if (db) await db.set('key_ack', true);
       document.getElementById('keyModal')?.classList.add('hidden');
@@ -487,6 +504,7 @@ class ChiavabileApp {
       confirmReportBtn.addEventListener('click', async () => {
         const reason = document.getElementById('reportReasonSelect')?.value || 'other';
         const notes = document.getElementById('reportNotesInput')?.value.trim() || '';
+        if (notes.length < 40) return this.showToast('Add one line, at least 40 characters, saying what happened.');
         const moderation = window.OpenDateModeration || window.ModerationEngine;
 
         const target = this.activeReportTarget || (this.activeChatPartner ? {
@@ -548,11 +566,21 @@ class ChiavabileApp {
           targetGeohash: target.geohash || this.currentGeohash,
           reporterGeohash: this.currentGeohash,
           difficulty: isDiscover ? 22 : 20,
-          discoveryToken: isDiscover ? this.getDiscoveryToken(targetPubkey) : null
+          discoveryToken: isDiscover ? this.getDiscoveryToken(targetPubkey) : null,
+          reporterScore: (await db?.get("reporter_weight")) || 0
         };
 
-        moderation.queueBackgroundReport(targetPubkey, reason, notes, secretKey, reporterProfile, options).then((ok) => {
+        moderation.queueBackgroundReport(targetPubkey, reason, notes, secretKey, reporterProfile, options).then(async (ok) => {
           if (ok) {
+            await window.ChiavabileReputation?.invalidate(targetPubkey);
+            await new Promise((resolve) => setTimeout(resolve, 1200));
+            if (window.ChiavabileReputation && (await window.ChiavabileReputation.reports(targetPubkey)) >= 3) {
+              const blocked = (await db?.get('community_suppressed_pubkeys')) || [];
+              if (db) {
+                await db.set('community_suppressed_pubkeys', [...new Set([...blocked, targetPubkey])]);
+                await db.set('reporter_weight', ((await db.get('reporter_weight')) || 0) + 1);
+              }
+            }
             console.log(`[Moderation] ${isDiscover ? 'Discover (22-bit)' : 'Chat (20-bit)'} PoW report broadcast for ${targetPubkey}`);
           }
         }).catch(err => {
@@ -634,6 +662,7 @@ class ChiavabileApp {
         const moderation = window.OpenDateModeration || window.ModerationEngine;
         if (!video || !moderation || !this.activeCameraStream) return;
         const selfieDataUrl = moderation.captureLiveSelfie(video, this.activeCameraStream);
+        this.cameraGesture = this.cameraGesture || ["Blink once", "Turn your head left", "Hold up three fingers", "Touch your ear"][Math.floor(Math.random() * 4)];
         this.activeCameraStream = null;
         try {
           const blob = await (await fetch(selfieDataUrl)).blob();
@@ -645,6 +674,8 @@ class ChiavabileApp {
           const slot = (this.myProfile.photos || []).findIndex((photo) => !photo);
           await this.addPhotoBlob(blob, sha, img.naturalWidth, img.naturalHeight, slot < 0 ? 0 : slot, settings);
           this.myProfile.verifiedSelfie = true;
+          this.myProfile.verifiedAt = Math.floor(Date.now() / 1000);
+          this.myProfile.todayPhotoTs = Math.floor(Date.now() / 1000);
           await window.OpenDateDB.set('my_profile', this.myProfile);
           const { profile } = Schema.trimForPublish(this.myProfile);
           if (this.identity?.secretKey) await window.OpenDateRelay.publishProfile(profile, this.myProfile.geohash || this.currentGeohash, this.identity.secretKey);
@@ -711,6 +742,16 @@ class ChiavabileApp {
    * 3. Discards candidate if it matches the current user's own pubkey or blocked list.
    * 4. Filters candidates using the mutual dealbreaker engine.
    */
+  async renewOwnProfile() {
+    const p = this.myProfile;
+    if (!p?.name || !this.identity?.secretKey) return;
+    if (p.updated_at && Date.now() / 1000 - p.updated_at < 20 * 86400) return;
+    p.updated_at = Math.floor(Date.now() / 1000);
+    const { profile } = Schema.trimForPublish(p);
+    await window.OpenDateRelay.publishProfile(profile, p.geohash || this.currentGeohash, this.identity.secretKey);
+    await window.OpenDateDB.set("my_profile", p);
+  }
+
   async loadCandidates() {
     const db = window.OpenDateDB || window.DB;
     const geo = window.OpenDateGeo || window.Geo;
@@ -745,6 +786,7 @@ class ChiavabileApp {
 
         // Exclude blocked or community-suppressed profiles
         if (moderation && (await moderation.isBlocked(profile.pubkey) || await moderation.isSuppressedByCommunity(profile.pubkey))) return;
+        if (window.ChiavabileReputation && await window.ChiavabileReputation.hidden(profile.pubkey)) return;
 
         // Cache in local IndexedDB
         if (db) await db.saveProfile(profile);
@@ -788,6 +830,7 @@ class ChiavabileApp {
       if (myPubkey && c.pubkey === myPubkey) continue;
       if (moderation && await moderation.isBlocked(c.pubkey)) continue;
       if (moderation && await moderation.isSuppressedByCommunity(c.pubkey)) continue;
+      if (window.ChiavabileReputation && await window.ChiavabileReputation.hidden(c.pubkey)) continue;
       unblocked.push(c);
     }
 
@@ -892,6 +935,7 @@ class ChiavabileApp {
     const heroPhoto = photoCount > 0 ? validPhotos[currentPhotoIdx] : null;
     const safeName = esc(c.name || 'Anonymous');
     const active = c.updated_at && Date.now() / 1000 - c.updated_at < 7 * 86400;
+    const ageDays = Math.max(0, (Date.now() / 1000 - (c.first_published || c.created_at || c.updated_at || Date.now() / 1000)) / 86400);
 
     const formatDetailValue = (val) => {
       if (val === null || val === undefined) return null;
@@ -985,7 +1029,7 @@ class ChiavabileApp {
           </div>
         ` : ''}
 
-        ${c.bio ? `<div class="bio-paragraph">${esc(c.bio)}</div>` : ''}
+        ${c.bio ? `<div class="bio-paragraph">${this.bioHtml(c.bio, ageDays)}</div>` : ''}
 
         ${filteredInterests.length > 0 ? `
           <div class="tags-cluster">
@@ -1006,13 +1050,11 @@ class ChiavabileApp {
           </div>
         `).join('')}
 
+        <div id="trustStrip" class="trust-strip"></div>
         <div class="card-actions">
-          <button type="button" class="btn btn-secondary" id="passBtn">
-            Pass
-          </button>
-          <button type="button" class="btn btn-primary" id="likeBtn">
-            Like &amp; Reply
-          </button>
+          <button type="button" class="btn btn-secondary" id="passBtn">Pass</button>
+          <button type="button" class="btn btn-primary" id="likeBtn">Like &amp; Reply</button>
+          <button type="button" class="btn btn-secondary btn-small" id="vouchBtn">Vouch</button>
         </div>
       </article>
     `;
@@ -1034,6 +1076,37 @@ class ChiavabileApp {
     document.getElementById('likeBtn')?.addEventListener('click', () => {
       this.openLikeModalForTarget(c, 'Profile');
     });
+    document.getElementById('vouchBtn')?.addEventListener('click', async (event) => {
+      const ok = await window.ChiavabileReputation.vouch(c.pubkey);
+      this.showToast(ok ? 'Vouched.' : 'Already vouched, or this is you.');
+      event.target.textContent = ok ? 'Vouched' : 'Vouch';
+      this.renderTrust(c);
+    });
+    this.renderTrust(c);
+  }
+
+  bioHtml(text, ageDays) {
+    const escaped = esc(text);
+    if (ageDays < 7) return escaped;
+    return escaped.replace(/(https:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+  }
+
+  async renderTrust(c) {
+    const el = document.getElementById('trustStrip');
+    if (!el || !c?.pubkey) return;
+    const rep = window.ChiavabileReputation;
+    const [vouches, meets, hidden, ageDays] = await Promise.all([
+      rep.vouches(c.pubkey), rep.meets(c.pubkey), rep.reports(c.pubkey), rep.ageDays(c),
+    ]);
+    const bits = [];
+    if (vouches) bits.push(`<span class="trust-bit">${vouches} vouch${vouches === 1 ? '' : 'es'}</span>`);
+    if (meets) bits.push(`<span class="trust-bit">${meets} met</span>`);
+    if (c.replyRate) bits.push(`<span class="trust-bit">answers ${c.replyRate}%</span>`);
+    if (ageDays < 7) bits.push('<span class="trust-bit trust-bit--new">New</span>');
+    if (hidden) bits.push('<span class="trust-bit trust-bit--warn">Under review</span>');
+    const today = c.todayPhotoTs && Date.now() / 1000 - c.todayPhotoTs < 7 * 86400;
+    if (today) bits.push('<span class="trust-bit">Photo this week</span>');
+    el.innerHTML = bits.join('');
   }
 
   async photoFallback(img) {
@@ -1146,6 +1219,8 @@ class ChiavabileApp {
       bodyType: [],
       verifiedOnly: false,
       activeOnly: false,
+      showNew: true,
+      vouchedOnly: false,
     };
   }
 
@@ -1160,6 +1235,8 @@ class ChiavabileApp {
     if (f.bodyType?.length) count++;
     if (f.verifiedOnly) count++;
     if (f.activeOnly) count++;
+    if (!f.showNew) count++;
+    if (f.vouchedOnly) count++;
     return count;
   }
 
@@ -1167,6 +1244,13 @@ class ChiavabileApp {
     if (!c) return false;
     const f = this.discoverFilters;
     if (!f) return true;
+    if (c.updated_at && Date.now() / 1000 - c.updated_at > 30 * 86400) return false;
+    if (!c.seed) {
+      if (!c.verifiedSelfie) return false;
+      if ((c.photos || []).length < 3 || String(c.bio || "").length < 120 || (c.prompts || []).length < 2) return false;
+      if (!f.showNew && c.first_published && Date.now() / 1000 - c.first_published < 7 * 86400) return false;
+      if (f.vouchedOnly && (c.vouched || 0) < 2) return false;
+    }
     const age = c.age || 30;
     if (age < (f.ageMin || 18) || age > (f.ageMax || 99)) return false;
     if (f.verifiedOnly && !c.verifiedSelfie) return false;
@@ -1180,6 +1264,10 @@ class ChiavabileApp {
   applyFiltersToQueue() {
     const pool = this.allCandidates || [];
     this.candidateQueue = pool.filter(c => this.candidateMatchesFilters(c));
+    if (this.candidateQueue.length > 10) {
+      const score = (c) => (c.verifiedSelfie ? 4 : 0) + (c.vouched || 0) * 3 + (c.metCount || 0) * 2 + (c.replyRate || 0) / 50 + (c.updated_at ? Math.max(0, 1 - (Date.now() / 1000 - c.updated_at) / (7 * 86400)) : 0);
+      this.candidateQueue.sort((a, b) => score(b) - score(a));
+    }
   }
 
   openFilterModal() {
@@ -1228,6 +1316,8 @@ class ChiavabileApp {
       <div class="filter-section">
         <label class="check-row"><input type="checkbox" id="filterVerifiedOnly" ${f.verifiedOnly ? 'checked' : ''} /> Camera verified only</label>
         <label class="check-row"><input type="checkbox" id="filterActiveOnly" ${f.activeOnly ? 'checked' : ''} /> Active in the last 7 days</label>
+        <label class="check-row"><input type="checkbox" id="filterShowNew" ${f.showNew ? 'checked' : ''} /> Show profiles in their first week</label>
+        <label class="check-row"><input type="checkbox" id="filterVouched" ${f.vouchedOnly ? 'checked' : ''} /> Vouched by two members only</label>
       </div>
     `;
 
@@ -1251,10 +1341,14 @@ class ChiavabileApp {
     const maxEl = document.getElementById('filterAgeMax');
     const verifiedEl = document.getElementById('filterVerifiedOnly');
     const activeEl = document.getElementById('filterActiveOnly');
+    const newEl = document.getElementById('filterShowNew');
+    const vouchedEl = document.getElementById('filterVouched');
     if (minEl) this.discoverFilters.ageMin = int(minEl.value, 18, 99, 18);
     if (maxEl) this.discoverFilters.ageMax = int(maxEl.value, 18, 99, 99);
     if (verifiedEl) this.discoverFilters.verifiedOnly = verifiedEl.checked;
     if (activeEl) this.discoverFilters.activeOnly = activeEl.checked;
+    if (newEl) this.discoverFilters.showNew = newEl.checked;
+    if (vouchedEl) this.discoverFilters.vouchedOnly = vouchedEl.checked;
     const db = window.OpenDateDB || window.DB;
     if (db) await db.set('discover_filters', this.discoverFilters);
     document.getElementById('filterModal')?.classList.add('hidden');
@@ -1282,15 +1376,25 @@ class ChiavabileApp {
 
     if (desc) {
       desc.textContent = targetItem === 'Profile'
-        ? `Liking ${candidate.name}'s profile. You can optionally include an intro note:`
-        : `Replying directly to ${candidate.name}'s ${targetItem}:`;
+        ? `Write one sentence to ${candidate.name}. A note is required now.`
+        : `Reply to ${candidate.name}'s ${targetItem} in one sentence.`;
     }
+    window.ChiavabileReputation?.likeBudget().then((budget) => {
+      if (desc) desc.textContent += ` ${budget.left} likes left today.${budget.unanswered > 5 ? ' Answer two likes first.' : ''}`;
+    });
     if (input) input.value = '';
     if (modal) modal.classList.remove('hidden');
   }
 
   async sendLikeToCandidate(candidate, note, targetItem = 'Profile') {
     if (!candidate) return;
+    const rep = window.ChiavabileReputation;
+    if (rep) {
+      const budget = await rep.likeBudget();
+      if (budget.unanswered > 5) return this.showToast('You have more than five unanswered likes. Answer two first.');
+      if (budget.left <= 0) return this.showToast('Out of likes for today.');
+      if (String(note || '').trim().length < 10) return this.showToast('Write at least one short sentence.');
+    }
 
     this.showToast('Sending like...');
 
@@ -1310,6 +1414,7 @@ class ChiavabileApp {
         await relay.publishEvent(giftWrap);
       }
 
+      await rep?.recordLikeSent();
       this.showToast(`Sent like and intro note to ${candidate.name}.`);
       this.currentCandidatePhotoIndex = 0;
       this.candidateQueue.shift();
@@ -1392,6 +1497,7 @@ class ChiavabileApp {
   async dismissLike(id) {
     const db = window.OpenDateDB || window.DB;
     if (db) await db.deleteLike(id);
+    await window.ChiavabileReputation?.recordAnsweredLike();
     await this.updateLikesCount();
     this.renderLikesView();
     this.showToast('Passed like.');
@@ -1399,6 +1505,7 @@ class ChiavabileApp {
 
   async acceptMatch(likeId, partnerPubkey, partnerName, partnerVerified = false) {
     const db = window.OpenDateDB || window.DB;
+    await window.ChiavabileReputation?.recordAnsweredLike();
     if (db) {
       await db.deleteLike(likeId);
       const fetched = await window.OpenDateRelay?.fetchProfileByPubkey(partnerPubkey);
@@ -1407,7 +1514,8 @@ class ChiavabileApp {
         id: 'msg_' + Date.now(),
         conversationPubkey: partnerPubkey,
         senderPubkey: partnerPubkey,
-        text: 'Hey! Glad we matched.',
+        text: 'You matched. Say something.',
+        system: true,
         created_at: Math.floor(Date.now() / 1000)
       });
     }
@@ -1453,7 +1561,12 @@ class ChiavabileApp {
 
           groups.forEach((msgs, pk) => {
             msgs.sort((a, b) => a.created_at - b.created_at);
+            const real = msgs.filter((msg) => !msg.system);
             const lastMsg = msgs[msgs.length - 1];
+            const lastReal = real.length ? real[real.length - 1].created_at : 0;
+            const matchedAt = msgs[0]?.created_at || 0;
+            if (!lastReal && Date.now() / 1000 - matchedAt > 7 * 86400) return;
+            if (lastReal && Date.now() / 1000 - lastReal > 7 * 86400) return;
             const partnerProfile = profileMap.get(pk) || {};
             conversations.push({
               partnerPubkey: pk,
@@ -1568,7 +1681,7 @@ class ChiavabileApp {
 
             return `
               <div class="message-row ${isMine ? 'mine' : 'theirs'}">
-                ${isGif ? `
+                ${m.system ? `<div class="message-system">${esc(m.text)}</div>` : isGif ? `
                   <div class="message-gif">
                     <img src="${safeImageUrl(gifUrl) || 'icons/block.svg'}" alt="Reaction GIF" loading="lazy" />
                   </div>
@@ -1623,7 +1736,16 @@ class ChiavabileApp {
     const relay = window.OpenDateRelay || window.RelayEngine;
     const db = window.OpenDateDB || window.DB;
 
-    const cleanText = chatEngine && chatEngine.normalizeGifUrl ? chatEngine.normalizeGifUrl(text.trim()) : text.trim();
+    const msgs = db ? (await db.getMessages(this.activeChatPartner.pubkey)).filter((m) => !m.system) : [];
+    const trimmed = text.trim();
+    if (!msgs.length && trimmed.length < 15) return this.showToast('First message: say a little more than hi.');
+    if (msgs.length >= 2 && msgs.slice(-2).every((m) => m.senderPubkey === this.identity?.pubkey)) {
+      return this.showToast('Two in a row. Wait for a reply.');
+    }
+    const budget = await window.ChiavabileReputation?.messageBudget();
+    if (budget?.limited && budget.left <= 0) return this.showToast('New accounts get 10 messages a day.');
+
+    const cleanText = chatEngine && chatEngine.normalizeGifUrl ? chatEngine.normalizeGifUrl(trimmed) : trimmed;
     const now = Math.floor(Date.now() / 1000);
     const msgObj = {
       id: 'msg_' + Date.now(),
@@ -1635,6 +1757,7 @@ class ChiavabileApp {
     };
 
     if (db) await db.saveMessage(msgObj);
+    await window.ChiavabileReputation?.recordMessageSent();
 
     try {
       if (chatEngine && relay && this.identity?.secretKey) {
@@ -1728,6 +1851,9 @@ class ChiavabileApp {
     const modal = document.getElementById('cameraModal');
     if (!modal) return;
 
+    this.cameraGesture = ["Blink once", "Turn your head left", "Hold up three fingers", "Touch your ear"][Math.floor(Math.random() * 4)];
+    const gesture = document.getElementById('cameraGesture');
+    if (gesture) gesture.textContent = this.cameraGesture.toLowerCase();
     document.getElementById('cameraIntroStep')?.classList.remove('hidden');
     document.getElementById('cameraStreamStep')?.classList.add('hidden');
     document.getElementById('cameraErrorStep')?.classList.add('hidden');
@@ -1756,7 +1882,7 @@ class ChiavabileApp {
         <div class="section-head">
           <h2>My profile</h2>
           ${p.verifiedSelfie ? '<span class="verified-badge">Camera verified</span>' : `
-            <button type="button" class="btn btn-secondary btn-small" onclick="window.app.openLiveCameraModal()">Camera verify</button>`}
+            <button type="button" class="btn btn-secondary btn-small" onclick="window.app.openLiveCameraModal()">Verify / today photo</button>`}
         </div>
         <p class="fine">Published to public relays. It expires after 30 days unless you save it again.</p>
 
@@ -1982,6 +2108,13 @@ class ChiavabileApp {
     }
 
     p.updated_at = Math.floor(Date.now() / 1000);
+    if (!p.first_published) p.first_published = p.updated_at;
+    const rep = window.ChiavabileReputation;
+    if (rep) {
+      p.vouched = await rep.vouches(await this.identity.pubkey);
+      p.metCount = await rep.meets(await this.identity.pubkey);
+      p.replyRate = await rep.replyRate();
+    }
     const db = window.OpenDateDB || window.DB;
     if (db) await db.set('my_profile', p);
 
@@ -2071,7 +2204,7 @@ class ChiavabileApp {
       const status = document.getElementById('photoStatus');
       const setStatus = (text) => { if (status) status.textContent = text; };
 
-      if (settings.mode === 'local' && (this.myProfile.photos || []).length >= Schema.MAX_LOCAL_PHOTOS) {
+      if (settings.mode === 'local' && slotIndex >= (this.myProfile.photos || []).length && (this.myProfile.photos || []).length >= Schema.MAX_LOCAL_PHOTOS) {
         this.showToast(`Local mode holds ${Schema.MAX_LOCAL_PHOTOS} photos. Add a media server for more.`);
         return;
       }
@@ -2179,6 +2312,14 @@ class ChiavabileApp {
         <h2>Settings</h2>
 
         <section class="form-block">
+          <h3>Visibility</h3>
+          <p class="fine" id="visibilityStatus">Checking reports…</p>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary btn-small" id="appealBtn">Appeal</button>
+          </div>
+        </section>
+
+        <section class="form-block">
           <h3>Photo hosting</h3>
           <p class="fine">Every photo is scrubbed and kept on this device first. Choose where the published copy lives.</p>
           <div class="radio-stack">
@@ -2196,6 +2337,24 @@ class ChiavabileApp {
           </div>
           <label class="check-row"><input type="checkbox" id="mirrorDefaults" ${media.mirrorToDefaults ? 'checked' : ''} /> Also mirror uploads to the public defaults</label>
           <p class="fine" id="mediaStatus" role="status"></p>
+        </section>
+
+        <section class="form-block">
+          <h3>Invites</h3>
+          <p class="fine" id="inviteStatus">Three a month. If an invitee collects three upheld reports in their first month, you lose one next month.</p>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary btn-small" id="createInvite">New code</button>
+          </div>
+          <div id="inviteList" class="fine"></div>
+        </section>
+
+        <section class="form-block">
+          <h3>Jury duty</h3>
+          <p class="fine">Profiles hidden by three reports wait for nearby votes. Hide or keep.</p>
+          <div class="form-actions">
+            <button type="button" class="btn btn-secondary btn-small" id="juryLoad">Load cases</button>
+          </div>
+          <div id="juryList" class="jury-list"></div>
         </section>
 
         <section class="form-block">
@@ -2281,6 +2440,11 @@ class ChiavabileApp {
     document.getElementById('testMediaServer')?.addEventListener('click', () => this.testMediaServer());
     document.getElementById('saveRelays')?.addEventListener('click', () => this.saveRelaySettings());
     document.getElementById('checkRelays')?.addEventListener('click', () => this.checkRelayHealth());
+    document.getElementById('createInvite')?.addEventListener('click', () => this.createInvite());
+    document.getElementById('appealBtn')?.addEventListener('click', () => this.fileAppeal());
+    this.renderVisibility();
+    document.getElementById('juryLoad')?.addEventListener('click', () => this.loadJuryCases());
+    this.renderInvites();
     document.getElementById('requestPersist')?.addEventListener('click', async () => {
       const state = await window.OpenDateMedia.requestPersistence();
       this.showToast(state === 'granted' ? 'Persistent storage granted.' : 'Persistent storage was not granted.');
@@ -2310,6 +2474,96 @@ class ChiavabileApp {
         correctLevel: QRCode.CorrectLevel.M,
       });
     }
+  }
+
+  async renderVisibility() {
+    const el = document.getElementById("visibilityStatus");
+    const button = document.getElementById("appealBtn");
+    if (!el || !this.identity) return;
+    const count = await window.ChiavabileReputation.reports(this.identity.pubkey);
+    const hidden = count >= 3 && !(await window.ChiavabileReputation.hasAppeal(this.identity.pubkey));
+    el.textContent = hidden
+      ? `${count} recent reports. Hidden from the deck until a jury or appeal clears it.`
+      : count ? `${count} recent reports. Visible.` : "No recent reports.";
+    if (button) button.style.display = hidden ? "inline-flex" : "none";
+  }
+
+  async fileAppeal() {
+    await window.ChiavabileReputation.appeal();
+    this.showToast("Appeal published.");
+    this.renderVisibility();
+  }
+
+  async renderInvites() {
+    const list = document.getElementById('inviteList');
+    const status = document.getElementById('inviteStatus');
+    const rep = window.ChiavabileReputation;
+    if (!list || !rep) return;
+    let penalty = 0;
+    for (const candidate of (this.allCandidates || []).slice(0, 80)) {
+      if (candidate.invited_by === this.identity?.pubkey && (await rep.reports(candidate.pubkey)) >= 3) penalty++;
+      if (penalty >= 3) break;
+    }
+    await window.OpenDateDB.set("invite_penalty", penalty);
+    const left = await rep.invitesLeft();
+    if (status) status.textContent = `${left} invite${left === 1 ? '' : 's'} left this month.${penalty ? ` ${penalty} held for bad invitees.` : ""}`;
+    const issued = (await window.OpenDateDB.get('invites_issued')) || [];
+    const month = new Date().toISOString().slice(0, 7);
+    list.innerHTML = issued.filter((item) => item.startsWith(month)).map((item) => {
+      const code = item.split(":")[1];
+      return `<button type="button" class="invite-code" data-code="${esc(code)}">${esc(code)}</button>`;
+    }).join(" ");
+    list.querySelectorAll("[data-code]").forEach((button) => button.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(button.dataset.code);
+      this.showToast("Invite copied.");
+    }));
+  }
+
+  async createInvite() {
+    const code = await window.ChiavabileReputation.createInvite();
+    if (!code) return this.showToast("No invites left this month.");
+    await navigator.clipboard.writeText(code).catch(() => {});
+    this.showToast(`Invite ${code} copied.`);
+    this.renderInvites();
+  }
+
+  async loadJuryCases() {
+    const list = document.getElementById("juryList");
+    if (!list) return;
+    list.textContent = "Loading…";
+    const rep = window.ChiavabileReputation;
+    const pool = (await window.OpenDateDB.getAllProfiles()).slice(0, 80);
+    const cases = [];
+    for (const c of pool) {
+      const count = await rep.reports(c.pubkey);
+      if (count >= 3) cases.push({ c, count });
+      if (cases.length >= 5) break;
+    }
+    if (!cases.length) {
+      list.textContent = "No cases nearby.";
+      return;
+    }
+    list.innerHTML = cases.map(({ c, count }) => `
+      <div class="jury-case">
+        <strong>${esc(c.name || "Anonymous")}</strong>
+        <span class="fine">${count} reports</span>
+        <button type="button" class="btn btn-secondary btn-small" data-jury="hide" data-pub="${esc(c.pubkey)}">Hide</button>
+        <button type="button" class="btn btn-primary btn-small" data-jury="keep" data-pub="${esc(c.pubkey)}">Keep</button>
+      </div>`).join("");
+    list.querySelectorAll("[data-jury]").forEach((button) => button.addEventListener("click", async () => {
+      const keep = button.dataset.jury === "keep";
+      await rep.juryVote(button.dataset.pub, null, keep);
+      await rep.recordJuryVote(button.dataset.pub, keep);
+      const store = window.OpenDateDB;
+      if (!keep) {
+        const list = (await store.get("community_suppressed_pubkeys")) || [];
+        await store.set("community_suppressed_pubkeys", [...new Set([...list, button.dataset.pub])]);
+      } else {
+        await store.set("reporter_weight", ((await store.get("reporter_weight")) || 0) - 1);
+      }
+      this.showToast(`Voted ${button.dataset.jury}.`);
+      this.loadJuryCases();
+    }));
   }
 
   async saveMediaForm() {

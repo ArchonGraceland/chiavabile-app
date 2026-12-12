@@ -24,7 +24,7 @@ test("normalizes junk and keeps known fields", () => {
 test("validates the required fields", () => {
   const errors = validateProfile(defaultProfile());
   assert.ok(errors.length >= 2);
-  const p = { ...defaultProfile("Roma", "sr2y"), name: "A", photos: ["https://a/b.jpg"], lookingFor: ["Chat"] };
+  const p = { ...defaultProfile("Roma", "sr2y"), name: "A", bio: "x".repeat(120), photos: ["https://a/b.jpg", "https://a/c.jpg", "https://a/d.jpg"], prompts: [{ q: "A", a: "B" }, { q: "C", a: "D" }], lookingFor: ["Chat"] };
   assert.deepEqual(validateProfile(p), []);
 });
 

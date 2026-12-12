@@ -1306,3 +1306,11 @@ h1,h2,h3{font-family:var(--font-display);font-weight:500;letter-spacing:-.01em}
 .photo-slot-delete{position:absolute;top:5px;right:5px;z-index:2}
 
 .discover-title{font-family:var(--font-stack);font-size:16px;font-weight:700;margin:0;letter-spacing:0}
+.trust-strip{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.trust-bit{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--border-default);padding:4px 7px;color:var(--ink-secondary)}
+.trust-bit--new{color:var(--bronze);border-color:var(--bronze)}
+.trust-bit--warn{color:#E0A080;border-color:#7A4432}
+.message-system{align-self:center;font-family:var(--font-mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-secondary);border:1px solid var(--border-default);padding:5px 9px;margin:6px 0}
+.invite-code{font-family:var(--font-mono);font-size:11px;color:var(--ink-primary);background:var(--surface-input);border:1px solid var(--border-default);padding:7px 9px;margin:0 6px 6px 0;cursor:pointer}
+.jury-list{display:flex;flex-direction:column;gap:8px}
+.jury-case{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--border-default);padding:9px}

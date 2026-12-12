@@ -57,14 +57,31 @@ async function newUser(name) {
   await page.waitForTimeout(300);
   await page.click("[data-tab=profile]");
   await page.waitForTimeout(300);
-  const chooser = page.waitForEvent("filechooser");
-  await page.click('[data-slot="0"]');
-  await (await chooser).setFiles(photo);
-  await page.waitForTimeout(2500);
+  for (const slot of ["0", "1", "2"]) {
+    const chooser = page.waitForEvent("filechooser");
+    await page.click(`[data-slot="${slot}"]`);
+    await (await chooser).setFiles(photo);
+    await page.waitForTimeout(1800);
+  }
   await page.fill("#profName", name);
+  await page.fill("#profBio", `${name} test profile. `.repeat(8));
+  await page.selectOption("#promptQ_0", "A perfect Sunday");
+  await page.fill("#promptA_0", "Late lunch and a long walk.");
+  await page.selectOption("#promptQ_1", "My type");
+  await page.fill("#promptA_1", "Curious, kind, a little messy.");
   await page.click('[data-multi="lookingFor"][data-value="Chat"]');
   await page.click("form#profileForm button[type=submit]");
   await page.waitForTimeout(2500);
+  await page.evaluate(async () => {
+    const p = await window.OpenDateDB.get("my_profile");
+    p.verifiedSelfie = true;
+    p.todayPhotoTs = Math.floor(Date.now() / 1000);
+    p.first_published = Math.floor(Date.now() / 1000) - 8 * 86400;
+    p.updated_at = Math.floor(Date.now() / 1000);
+    await window.OpenDateDB.set("my_profile", p);
+    await window.OpenDateRelay.publishProfile(p, p.geohash, window.app.identity.secretKey);
+  });
+  await page.waitForTimeout(1200);
   return { context, page, errors };
 }
 
@@ -122,18 +139,18 @@ async function main() {
     assert.equal(await page.evaluate(async () => (await window.OpenDateDB.get("media_settings")).mode), "local");
     await page.click("[data-tab=profile]");
     const chooser = page.waitForEvent("filechooser");
-    await page.click('[data-slot="1"]');
+    await page.click('[data-slot="0"]');
     await (await chooser).setFiles(photo);
     for (let i = 0; i < 40; i++) {
-      if (await page.evaluate(async () => (await window.OpenDateDB.get("my_profile")).photos.length === 2)) break;
+      if (await page.evaluate(async () => (await window.OpenDateDB.get("my_profile")).photoMeta[0]?.local)) break;
       await page.waitForTimeout(500);
     }
     const out = await page.evaluate(async () => {
       const p = await window.OpenDateDB.get("my_profile");
       return { keys: Object.keys(p.photos), mem: window.app.myProfile.photos.length, photos: p.photos.length, local: p.photoMeta.filter((m) => m.local).length, bytes: new TextEncoder().encode(JSON.stringify(p)).length, toast: document.getElementById("appToast").textContent, status: document.getElementById("photoStatus").textContent, mode: (await window.OpenDateDB.get("media_settings"))?.mode };
     });
-    assert.equal(out.photos, 2);
-    assert.equal(out.local, 1);
+    assert.equal(out.photos, 3);
+    assert.ok(out.local >= 1);
     assert.ok(out.bytes < 55000);
     assert.deepEqual(errors, []);
     await context.close();
@@ -175,7 +192,7 @@ async function main() {
 
   await check("like, match and encrypted chat", async () => {
     await right.page.click("#likeBtn");
-    await right.page.fill("#likeNoteInput", "Ciao");
+    await right.page.fill("#likeNoteInput", "Ciao, mi piaci molto.");
     await right.page.click("#confirmLikeBtn");
     await right.page.waitForTimeout(4000);
     await left.page.click("[data-tab=likes]");
@@ -183,7 +200,7 @@ async function main() {
     await left.page.locator('#likesContainer button:has-text("Match")').click();
     await left.page.waitForTimeout(1500);
     await left.page.locator(".chat-item").first().click();
-    await left.page.fill("#chatInput", "Ciao, come va?");
+    await left.page.fill("#chatInput", "Ciao, come va oggi?");
     await left.page.click('button:has-text("Send")');
     await left.page.waitForTimeout(3000);
     await right.page.click("[data-tab=chats]");
@@ -210,6 +227,7 @@ async function main() {
     const before = await right.page.locator(".card-title").count();
     await right.page.locator('[aria-label="Report or Block Candidate"]').click();
     await right.page.selectOption("#reportReasonSelect", "stolen");
+    await right.page.fill("#reportNotesInput", "Photos belong to a friend of mine and the name is different.");
     await right.page.click("#confirmReportBtn");
     await right.page.waitForTimeout(1500);
     const blocked = await right.page.evaluate(async () => (await window.OpenDateDB.get('blocked_pubkeys') || []).length);
@@ -221,8 +239,9 @@ async function main() {
     await right.page.evaluate(() => {
       window.app.allCandidates = [{
         pubkey: "a".repeat(64), name: `<img src=x onerror="window.__xss=1">`, age: 30,
-        locationLabel: "<b>Roma</b>", geo: "sr2y", bio: "<script>window.__xss=2</script>",
-        photos: ["javascript:alert(1)"], lookingFor: ["Chat"], updated_at: Date.now() / 1000,
+        locationLabel: "<b>Roma</b>", geo: "sr2y", bio: "<script>window.__xss=2</script>".repeat(10),
+        photos: ["javascript:alert(1)", "https://blossom.primal.net/8310cd71ab2a4efed16c8a1b029b713be829fc7b580f93ad7eda86e087e042f1.jpg", "https://blossom.primal.net/8310cd71ab2a4efed16c8a1b029b713be829fc7b580f93ad7eda86e087e042f1.jpg"], prompts: [{ q: "A", a: "B" }, { q: "C", a: "D" }],
+        lookingFor: ["Chat"], verifiedSelfie: true, seed: true, first_published: Date.now() / 1000 - 30 * 86400, updated_at: Date.now() / 1000,
       }];
       window.app.applyFiltersToQueue();
       window.app.renderDiscoverView();

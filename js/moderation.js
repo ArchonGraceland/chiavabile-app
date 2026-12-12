@@ -353,7 +353,8 @@ const OpenDateModeration = {
     const tags = [
       ['p', targetPubkey, reason || 'other'],
       ['interaction', interactionType],
-      ['reporter_verified', isReporterVerified ? '1' : '0']
+      ['reporter_verified', isReporterVerified ? '1' : '0'],
+      ['reporter_score', String(options.reporterScore || 0)]
     ];
 
     if (isDiscover) {

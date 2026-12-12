@@ -38,6 +38,7 @@
   <script src="js/dealbreakers.js"></script>
   <script src="js/chat.js"></script>
   <script src="js/moderation.js"></script>
+  <script src="js/reputation.js"></script>
   <script type="module" src="js/app.js?v=__BUILD__"></script>
 </head>
 <body>
@@ -203,6 +204,10 @@
           <button type="button" class="btn btn-primary" id="keySavedBtn">I saved it</button>
         </div>
       </div>
+      <div class="form-group">
+        <label class="form-label" for="inviteInput">Invite code (optional)</label>
+        <input class="form-input" id="inviteInput" placeholder="CHIA-XXXXXXXX" autocomplete="off" />
+      </div>
       <p class="fine" id="keyStatus" role="status"></p>
     </div>
   </div>
@@ -263,12 +268,12 @@
 
       <!-- Silent unmatch option (visible in chat, hidden in discover) -->
       <div id="silentUnmatchSection" style="background: var(--surface-bg); border: 1px solid var(--border-default); border-radius: var(--radius-card); padding: 12px;">
-        <h3 style="font-size: 13.5px; font-weight: 700; margin: 0 0 4px 0;">Silently Unmatch</h3>
+        <h3 style="font-size: 13.5px; font-weight: 700; margin: 0 0 4px 0;">Not feeling it</h3>
         <p style="font-size: 12.5px; color: var(--ink-secondary); margin: 0 0 8px 0;">
-          Remove this match and chat history without submitting a community report or blocking their account.
+          Close the thread quietly. No report, no block, no notification.
         </p>
         <button type="button" class="btn btn-secondary" id="unmatchOnlyBtn" style="font-size: 12px; min-height: 34px;">
-          Unmatch Silently
+          Not feeling it
         </button>
       </div>
 
@@ -341,7 +346,7 @@
       <!-- STEP 2: ACTIVE VIEWFINDER -->
       <div id="cameraStreamStep" class="hidden" style="display: flex; flex-direction: column; gap: 12px;">
         <p style="font-size: 13px; color: var(--ink-secondary);">
-          Center your face in the viewfinder and click Capture.
+          Center your face and follow the gesture: <strong id="cameraGesture">blink once</strong>.
         </p>
         <div class="camera-viewfinder">
           <video id="liveCameraVideo" autoplay playsinline muted></video>

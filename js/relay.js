@@ -149,6 +149,17 @@ const OpenDateRelay = {
     }
   },
 
+  /** Generic single-event fetch used for vouches, meets, reports and jury votes. */
+  async fetchEvents(filter, limit = 20) {
+    const pool = this.getPool();
+    if (!pool) return [];
+    try {
+      return await pool.querySync(this.relays(), { ...filter, limit });
+    } catch {
+      return [];
+    }
+  },
+
   /**
    * Fetches the latest published profile for a given pubkey.
    * @param {string} pubkey
