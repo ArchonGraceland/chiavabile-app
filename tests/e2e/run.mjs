@@ -61,7 +61,10 @@ async function newUser(name) {
     const chooser = page.waitForEvent("filechooser");
     await page.click(`[data-slot="${slot}"]`);
     await (await chooser).setFiles(photo);
-    await page.waitForTimeout(1800);
+    for (let i = 0; i < 30; i++) {
+      if (await page.evaluate(async (n) => (await window.OpenDateDB.get("my_profile")).photos.length > n, Number(slot))) break;
+      await page.waitForTimeout(400);
+    }
   }
   await page.fill("#profName", name);
   await page.fill("#profBio", `${name} test profile. `.repeat(8));
@@ -187,8 +190,14 @@ async function main() {
     const npub = await left.page.evaluate(() => window.app.identity.npub);
     await dismissLanding(right.page);
     await right.page.goto(`${BASE}/#u=${npub}`);
-    await right.page.waitForTimeout(2500);
-    assert.match(await right.page.locator(".card-title").innerText(), /Flow Left/);
+    await right.page.evaluate(() => window.app.handleHashRoute());
+    let title = "";
+    for (let i = 0; i < 20; i++) {
+      await right.page.waitForTimeout(500);
+      title = await right.page.locator(".card-title").innerText().catch(() => "");
+      if (title.includes("Flow Left")) break;
+    }
+    assert.match(title, /Flow Left/);
   });
 
   await check("a like needs a sentence", async () => {

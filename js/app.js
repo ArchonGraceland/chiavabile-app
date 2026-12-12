@@ -2105,6 +2105,7 @@ class ChiavabileApp {
     const errors = Schema.validateProfile(p);
     const mediaError = document.getElementById('profileErrors');
     if (errors.length) {
+      console.log('SAVE ERR', errors);
       if (mediaError) mediaError.textContent = errors.join(' ');
       this.showToast(errors[0]);
       return;
@@ -2117,11 +2118,7 @@ class ChiavabileApp {
     p.updated_at = Math.floor(Date.now() / 1000);
     if (!p.first_published) p.first_published = p.updated_at;
     const rep = window.ChiavabileReputation;
-    if (rep) {
-      p.vouched = await rep.vouches(await this.identity.pubkey);
-      p.metCount = await rep.meets(await this.identity.pubkey);
-      p.replyRate = await rep.replyRate();
-    }
+    if (rep) p.replyRate = await rep.replyRate();
     const db = window.OpenDateDB || window.DB;
     if (db) await db.set('my_profile', p);
 
