@@ -370,7 +370,7 @@ class ChiavabileApp {
       const db = window.OpenDateDB || window.DB;
       if (db) await db.set('key_ack', true);
       document.getElementById('keyModal')?.classList.add('hidden');
-      this.switchTab('profile');
+      this.switchTab('discover');
     });
     document.getElementById('copyKeyBtn')?.addEventListener('click', async () => {
       if (this.identity?.nsec) await navigator.clipboard.writeText(this.identity.nsec);
@@ -388,7 +388,7 @@ class ChiavabileApp {
         document.getElementById('keyModal')?.classList.add('hidden');
         this.showToast('Key restored.');
         await this.loadCandidates();
-        this.switchTab('profile');
+        this.switchTab('discover');
       } catch (err) {
         if (status) status.textContent = err.message;
       }
