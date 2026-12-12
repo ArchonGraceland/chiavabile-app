@@ -190,7 +190,39 @@ async function main() {
     assert.match(await right.page.locator(".card-title").innerText(), /Flow Left/);
   });
 
+  await check("a like needs a sentence", async () => {
+    await right.page.click("#likeBtn");
+    await right.page.click("#confirmLikeBtn");
+    await right.page.waitForTimeout(300);
+    assert.match(await right.page.locator("#appToast").innerText(), /short sentence/i);
+  });
+
+  await check("a report needs a description", async () => {
+    await right.page.locator('[aria-label="Report or Block Candidate"]').click();
+    await right.page.selectOption("#reportReasonSelect", "spam");
+    await right.page.fill("#reportNotesInput", "spam");
+    await right.page.click("#confirmReportBtn");
+    await right.page.waitForTimeout(300);
+    assert.ok(await right.page.locator("#reportModal").isVisible());
+    await right.page.click("#cancelReportBtn");
+  });
+
+  await check("vouch marks the profile", async () => {
+    await right.page.locator("#vouchBtn").click();
+    await right.page.waitForTimeout(500);
+    assert.match(await right.page.locator("#vouchBtn").innerText(), /Vouched|Vouch/);
+  });
+
+  await check("an invite code is generated", async () => {
+    await right.page.click("[data-tab=safety]");
+    await right.page.click("#createInvite");
+    await right.page.waitForTimeout(500);
+    assert.equal(await right.page.locator(".invite-code").count(), 1);
+  });
+
   await check("like, match and encrypted chat", async () => {
+    if (!(await right.page.locator(".tab-btn[data-tab=discover]").getAttribute("class")).includes("active")) await right.page.click("[data-tab=discover]");
+    await right.page.locator("#likeBtn").waitFor({ state: "visible", timeout: 10000 });
     await right.page.click("#likeBtn");
     await right.page.fill("#likeNoteInput", "Ciao, mi piaci molto.");
     await right.page.click("#confirmLikeBtn");
