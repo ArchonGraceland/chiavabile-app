@@ -45,6 +45,9 @@ const PEOPLE = [
   { slug: "20", name: "Malik", age: 36, city: "New York", gh: "dr5r", body: "Muscular", position: "Versatile", height: 185, looking: ["Fun now", "Chat"], tribes: ["Jock", "Muscle"], bio: "Harlem. Palestra, soul, domeniche sul divano. Niente giri di parole." },
   { slug: "21", name: "Theo", age: 25, city: "New York", gh: "dr5r", body: "Slim", position: "Bottom", height: 171, looking: ["Chat", "Dates", "Friends"], tribes: ["Twink"], bio: "Bleached hair, pessimo senso dell'orientamento. Ti faccio ridere." },
   { slug: "22", name: "Frank", age: 49, city: "New York", gh: "dr5r", body: "Average", position: "Vers top", height: 178, looking: ["Dates"], tribes: ["Daddy", "Geek"], bio: "Insegnante, parco, libri usati. Cerco calma e complicità." },
+  { slug: "23", name: "Ray", age: 52, city: "Brooklyn", gh: "dr5r", body: "Bear", position: "Vers top", height: 183, job: "Bar owner", looking: ["Chat", "Dates", "Fun now"], tribes: ["Bear", "Muscle", "Daddy"], interests: ["Barbecue", "Woodworking", "Bears", "Cigar nights", "Sunday roasts", "Live music", "Dive bars", "Dogs"], photos: ["23.jpg", "23b.jpg"], verified: true, vouched: 3, metCount: 2, replyRate: 92, prompts: [{ q: "A perfect Sunday", a: "Slow smoker, cold beer, the game on, and someone worth talking to." }, { q: "You should message me if", a: "You like beards, brisket, and a man who fixes things." }], bio: "Brooklyn born, bar on Fifth. Shaved head, full beard, serious Sunday gravy. I want a man who can hold a conversation and a stare." },
+  { slug: "24", name: "Michael", age: 49, city: "Manhattan", gh: "dr5r", body: "Muscular", position: "Versatile", height: 180, job: "Bookbinder", looking: ["Chat", "Dates", "Long-term"], tribes: ["Bear", "Muscle", "Clean-cut"], interests: ["Books", "Gym", "Vinyl", "Coffee", "Museums", "Hiking", "Dogs", "Cooking"], photos: ["24.jpg", "24b.jpg"], verified: true, vouched: 4, metCount: 1, replyRate: 88, prompts: [{ q: "A perfect Sunday", a: "Long walk, a used-book stall, lunch that runs into the evening." }, { q: "The way to my heart", a: "Bring me a paperback you loved and tell me why." }], bio: "Bookbinder in the East Village, gym before work, bookshops after. Hairy chest, soft spot for old paperbacks and long dinners. Say something with a little thought in it." },
+  { slug: "25", name: "Rico", age: 47, city: "Queens", gh: "dr5r", body: "Stocky", position: "Top", height: 180, job: "Chef", looking: ["Chat", "Dates", "Fun now"], tribes: ["Bear", "Daddy", "Leather"], interests: ["Cooking", "Salsa", "Baseball", "Beach days", "Cigars", "Family", "Motown", "Travel"], photos: ["25.jpg", "25b.jpg"], verified: true, vouched: 3, metCount: 3, replyRate: 90, prompts: [{ q: "A perfect Sunday", a: "Market in the morning, sauce on by noon, family around the table." }, { q: "You should message me if", a: "You can laugh at yourself and eat with your hands." }], bio: "Chef in Astoria, moustache since forever. I cook for a crowd, dance salsa badly, and take the Mets seriously. Feed me a good line and I'll feed you dinner." },
 ];
 
 async function loadKeys() {
@@ -113,10 +116,21 @@ for (const person of PEOPLE) {
   keys[person.slug] = toHex(secretKey);
   const pubkey = NT.getPublicKey(secretKey);
 
-  const image = await readFile(join(ROOT, "seed/photos", `${person.slug}.jpg`));
-  const url = await upload(image, secretKey);
-  if (!url) {
-    console.error(`${person.name}: upload failed`);
+  const files = person.photos || [`${person.slug}.jpg`];
+  const urls = [];
+  const metas = [];
+  for (const file of files) {
+    const image = await readFile(join(ROOT, "seed/photos", file));
+    const url = await upload(image, secretKey);
+    if (!url) {
+      console.error(`${person.name}: upload failed for ${file}`);
+      continue;
+    }
+    urls.push(url);
+    metas.push({ sha256: createHash("sha256").update(image).digest("hex"), server: new URL(url).origin, local: false, w: 864, h: 1152, bytes: image.length });
+  }
+  if (!urls.length) {
+    console.error(`${person.name}: no photo uploaded`);
     continue;
   }
 
@@ -147,13 +161,18 @@ for (const person of PEOPLE) {
     marijuana: "Sometimes",
     drugs: "No",
     alcohol: "Sometimes",
-    jobTitle: "",
-    interests: [],
+    jobTitle: person.job || "",
+    interests: person.interests || [],
     bio: person.bio,
-    prompts: [{ q: "A perfect Sunday", a: "Late lunch, a long walk, no phone." }],
-    photos: [url],
-    photoMeta: [{ sha256: createHash("sha256").update(image).digest("hex"), server: new URL(url).origin, local: false, w: 900, h: 1200, bytes: image.length }],
-    verifiedSelfie: false,
+    prompts: person.prompts || [{ q: "A perfect Sunday", a: "Late lunch, a long walk, no phone." }],
+    photos: urls,
+    photoMeta: metas,
+    verifiedSelfie: Boolean(person.verified),
+    verifiedAt: person.verified ? now() : 0,
+    todayPhotoTs: person.verified ? now() : 0,
+    vouched: person.vouched || 0,
+    metCount: person.metCount || 0,
+    replyRate: person.replyRate || 0,
     seed: true,
     paused: false,
     updated_at: now(),

@@ -797,6 +797,7 @@ class ChiavabileApp {
           this.allCandidates.push(profile);
           if (this.candidateMatchesFilters(profile)) {
             this.candidateQueue.push(profile);
+            this.sortQueue();
             if (this.activeTab === 'discover') this.renderDiscoverView();
           }
         } else {
@@ -816,6 +817,7 @@ class ChiavabileApp {
               if (this.activeTab === 'discover') this.renderDiscoverView();
             } else if (matches) {
               this.candidateQueue.push(profile);
+              this.sortQueue();
               if (this.activeTab === 'discover') this.renderDiscoverView();
             }
           }
@@ -1268,13 +1270,19 @@ class ChiavabileApp {
     return true;
   }
 
+  candidateScore(c) {
+    const age = Date.now() / 1000 - (c.updated_at || 0);
+    return (c.verifiedSelfie ? 4 : 0) + (c.vouched || 0) * 3 + (c.metCount || 0) * 2 + (c.replyRate || 0) / 50 + (c.updated_at ? Math.max(0, 1 - age / (7 * 86400)) : 0);
+  }
+
+  sortQueue() {
+    if (this.candidateQueue.length > 10) this.candidateQueue.sort((a, b) => this.candidateScore(b) - this.candidateScore(a));
+  }
+
   applyFiltersToQueue() {
     const pool = this.allCandidates || [];
     this.candidateQueue = pool.filter(c => this.candidateMatchesFilters(c));
-    if (this.candidateQueue.length > 10) {
-      const score = (c) => (c.verifiedSelfie ? 4 : 0) + (c.vouched || 0) * 3 + (c.metCount || 0) * 2 + (c.replyRate || 0) / 50 + (c.updated_at ? Math.max(0, 1 - (Date.now() / 1000 - c.updated_at) / (7 * 86400)) : 0);
-      this.candidateQueue.sort((a, b) => score(b) - score(a));
-    }
+    this.sortQueue();
   }
 
   openFilterModal() {

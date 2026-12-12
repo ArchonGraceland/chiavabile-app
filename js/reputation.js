@@ -161,13 +161,21 @@ const Reputation = {
 
   async hasAppeal(target) {
     const events = await fetchTagged(K.APPEAL, target, 5);
-    return events.some((event) => now() - event.created_at < 7 * DAY);
+    const active = events.some((event) => now() - event.created_at < 7 * DAY);
+    await cacheSet(`appeal:${target}`, active);
+    return active;
   },
 
-  /** Hidden at three independent reports, unless a recent appeal exists. */
+  /**
+   * Hidden at three independent reports, unless a recent appeal exists.
+   * Uses the cached count so the deck is not blocked by one relay query per
+   * candidate; the trust strip refreshes the cache for the card on screen.
+   */
   async hidden(target) {
-    if ((await this.reports(target)) < 3) return false;
-    return !(await this.hasAppeal(target));
+    const cached = await cacheGet(`reports:${target}`);
+    if (cached === null || cached < 3) return false;
+    const appeal = await cacheGet(`appeal:${target}`);
+    return !appeal;
   },
 
   async appeal() {
