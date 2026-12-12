@@ -81,7 +81,7 @@ The app is deliberately effort-priced, never cash-priced:
 - Profiles are kind 30078 with the `opendate-v1-profile` d-tag, so chiavabile and OpenDate users see each other.
 - Likes and messages are NIP-17 gift wraps (kind 1059).
 - Blocks are kind 10000; reports are kind 1984 with NIP-13 proof of work.
-- Relays are editable in Settings. The default pool is `relay.primal.net`, `nos.lol` and `nostr.mom`.
+- Relays are editable in Settings. The default pool is `relay.primal.net`, `nostr.wine`, `relay.snort.social`, `nos.lol` and `nostr.mom`.
 
 ## Licence
 

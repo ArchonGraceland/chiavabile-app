@@ -6,6 +6,8 @@
 
 const DEFAULT_RELAYS = [
   'wss://relay.primal.net',
+  'wss://nostr.wine',
+  'wss://relay.snort.social',
   'wss://nos.lol',
   'wss://nostr.mom'
 ];
