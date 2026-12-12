@@ -696,6 +696,7 @@ class ChiavabileApp {
   }
 
   switchTab(tabKey) {
+    this.debugMode = false;
     const tabs = document.querySelectorAll('.tab-btn');
     tabs.forEach(b => {
       const isMatch = b.dataset.tab === tabKey;
@@ -911,6 +912,7 @@ class ChiavabileApp {
   }
 
   renderDiscoverView() {
+    if (this.debugMode) return;
     const container = document.getElementById('discoverContainer');
     if (!container) return;
 
@@ -2727,6 +2729,7 @@ class ChiavabileApp {
     }
     if (hash.startsWith('#/debug')) {
       this.switchTab('discover');
+      this.debugMode = true;
       this.renderDebugView();
       return;
     }
