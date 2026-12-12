@@ -2433,7 +2433,7 @@ class ChiavabileApp {
 
         <section class="form-block">
           <h3>About</h3>
-          <p class="fine">chiavabile is free and open source. <a href="open-source.html">Source</a> · <a href="privacy.html">Privacy</a> · <a href="rules.html">Rules</a> · <a href="host.html">Host photos</a> · <a href="https://old.chiavabile.com/">Archived club site</a></p>
+          <p class="fine">chiavabile is free and open source. <a href="open-source.html">Source</a> · <a href="privacy.html">Privacy</a> · <a href="rules.html">Rules</a> · <a href="host.html">Host photos</a></p>
           <button type="button" class="btn btn-secondary btn-small" onclick="window.app.openHowItWorksModal()">How it works</button>
         </section>
       </div>
