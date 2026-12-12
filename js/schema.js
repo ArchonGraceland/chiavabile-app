@@ -112,6 +112,9 @@ export function defaultProfile(locationLabel = "", geohash = "") {
     metCount: 0,
     todayPhotoTs: 0,
     seed: false,
+    seedTag: "",
+    seedSlug: "",
+    testProfile: false,
     paused: false,
     updated_at: 0,
   };

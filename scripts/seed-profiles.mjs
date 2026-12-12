@@ -18,6 +18,8 @@ const RELAYS = ["wss://relay.primal.net", "wss://nos.lol", "wss://nostr.mom"];
 const SERVERS = ["https://blossom.primal.net", "https://blossom.nostr.build"];
 const ROOT = new URL("..", import.meta.url).pathname;
 const KEYS = join(ROOT, "seed/keys.json");
+const MANIFEST = join(ROOT, "seed/manifest.json");
+const SEED_TAG = "chiavabile-seed";
 const now = () => Math.floor(Date.now() / 1000);
 const toHex = (bytes) => Array.from(bytes).map((byte) => byte.toString(16).padStart(2, "0")).join("");
 const fromHex = (hex) => Uint8Array.from(hex.match(/../g).map((pair) => parseInt(pair, 16)));
@@ -174,6 +176,9 @@ for (const person of PEOPLE) {
     metCount: person.metCount || 0,
     replyRate: person.replyRate || 0,
     seed: true,
+    seedTag: SEED_TAG,
+    seedSlug: person.slug,
+    testProfile: true,
     paused: false,
     updated_at: now(),
   };
@@ -187,15 +192,28 @@ for (const person of PEOPLE) {
       ["g", person.gh.slice(0, 3)],
       ["expiration", String(now() + 30 * 86400)],
       ["t", "chiavabile"],
+      ["t", SEED_TAG],
     ],
     content: JSON.stringify(profile),
   }, secretKey);
 
   const acks = await publish(event);
-  summary.push({ name: person.name, city: person.city, pubkey, acks });
+  summary.push({ slug: person.slug, name: person.name, city: person.city, pubkey, eventId: event.id, acks });
   console.log(`${person.name} (${person.city}) ${acks}/${RELAYS.length} relays`);
   await new Promise((r) => setTimeout(r, 400));
 }
 
+let previous = {};
+try { previous = JSON.parse(await readFile(MANIFEST, "utf8")); } catch {}
+const manifest = {
+  tag: SEED_TAG,
+  updatedAt: now(),
+  profiles: summary.map((entry) => ({
+    ...entry,
+    firstSeenAt: previous.profiles?.find((p) => p.slug === entry.slug)?.firstSeenAt || now(),
+    deletedAt: 0,
+  })),
+};
+await writeFile(MANIFEST, JSON.stringify(manifest, null, 2) + "\n");
 await writeFile(KEYS, JSON.stringify(keys, null, 2) + "\n");
-console.log(`\n${summary.length} profiles published. Keys at seed/keys.json`);
+console.log(`\n${summary.length} profiles published. Keys at seed/keys.json, manifest at seed/manifest.json`);

@@ -452,6 +452,16 @@ textarea:focus-visible {
   border-radius: var(--radius-tag);
 }
 
+.seed-badge {
+  color: var(--bronze);
+  border-color: var(--bronze);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 5px;
+  vertical-align: middle;
+  letter-spacing: 0.08em;
+}
+
 /* Icebreaker Prompt Box */
 .icebreaker-card {
   background: var(--surface-input);

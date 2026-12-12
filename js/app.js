@@ -985,7 +985,7 @@ class ChiavabileApp {
       <article class="profile-card">
         <div class="profile-card-header">
           <div>
-            <div class="card-title">${safeName}, ${int(c.age, 18, 99, 30)}${active ? ' <span class="online-dot" title="Active this week"></span>' : ''}</div>
+            <div class="card-title">${safeName}, ${int(c.age, 18, 99, 30)}${active ? ' <span class="online-dot" title="Active this week"></span>' : ''}${c.testProfile ? ' <span class="pill-tag seed-badge">TEST</span>' : ''}</div>
             <div class="card-subtitle">${esc(c.locationLabel || this.locationLabel)}</div>
           </div>
           <div style="display: flex; align-items: center; gap: 8px;">
