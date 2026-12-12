@@ -22,10 +22,12 @@ const COPY = [
 ];
 
 function buildId() {
+  const sha = process.env.VERCEL_GIT_COMMIT_SHA;
+  if (sha) return sha.slice(0, 7);
   try {
     return execFileSync("git", ["rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim();
   } catch {
-    return String(Date.now()).slice(-7);
+    return Date.now().toString(36);
   }
 }
 
