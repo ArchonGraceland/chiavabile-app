@@ -199,7 +199,7 @@ and the reverse procedure.
 | Debug tooling | `2ab37f0`, `dcb08b5`, `ef9b5d8` |
 | Reply pressure | `0215459` |
 | Deeds board | `899fa23` |
-| Scale replaces tribes | pending |
+| Scale replaces tribes | `f30a2cc` |
 
 Deployments are listed in Vercel; the most recent good build at the time of
 writing is `dpl_3kmvmx9fBtyvHyux4TdQUbXkZ5TX` (`2186c0f`).
