@@ -241,7 +241,7 @@ async function main() {
     const { context, page } = await newUser("Practice User", {
       practiceService: "Saturday river sweep with Riverkeeper",
       practiceNext: "Book the 9am slot",
-      intent: "service",
+      intent: "wingman",
     });
     await page.click("[data-tab=profile]");
     const firstIdea = await page.locator("[data-deed]").first().getAttribute("data-deed");
@@ -252,12 +252,12 @@ async function main() {
     await right.page.evaluate(() => window.app.handleHashRoute());
     await right.page.locator(".practice-text").first().waitFor({ timeout: 12000 });
     assert.match(await right.page.locator(".practice-text").first().innerText(), /river sweep/i);
-    assert.match(await right.page.locator(".intent-chip").innerText(), /deed together/i);
+    assert.match(await right.page.locator(".intent-chip").innerText(), /activity wingman/i);
     assert.match(await right.page.locator(".practice-next").innerText(), /9am/);
     assert.match(await right.page.locator(".icebreaker-label").first().innerText(), /Ask about/i);
     assert.match(await right.page.locator("#discoverContainer").innerText(), /worst haircut/i);
     await right.page.click(".filter-trigger-btn");
-    await right.page.click('.filter-chip[data-filter="intent"][data-value="service"]');
+    await right.page.click('.filter-chip[data-filter="intent"][data-value="wingman"]');
     await right.page.click('button:has-text("Apply Filters")');
     await right.page.waitForTimeout(1200);
     assert.match(await right.page.locator(".card-title").innerText(), /Practice User/i);

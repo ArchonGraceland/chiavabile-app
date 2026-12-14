@@ -59,7 +59,8 @@ test("practice lines are trimmed and capped", () => {
 });
 
 test("intent keeps known values and drops junk", () => {
-  assert.equal(normalizeProfile({ intent: "service" }).intent, "service");
+  assert.equal(normalizeProfile({ intent: "wingman" }).intent, "wingman");
+  assert.equal(normalizeProfile({ intent: "fwb" }).intent, "fwb");
   assert.equal(normalizeProfile({ intent: "virtue" }).intent, "");
   assert.equal(defaultProfile().intent, "");
 });

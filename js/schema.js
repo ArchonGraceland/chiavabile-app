@@ -59,9 +59,9 @@ export const LANGUAGES = ["Italian", "English", "French", "Spanish", "German", "
 
 /** What a man wants from a first meeting, in plain words. */
 export const INTENT = [
-  { value: "training", label: "Training partner" },
-  { value: "company", label: "Company" },
-  { value: "service", label: "A deed together" },
+  { value: "training", label: "Training Partner" },
+  { value: "fwb", label: "FWB Buddy" },
+  { value: "wingman", label: "Activity Wingman" },
 ];
 
 export const INTENT_LABELS = Object.fromEntries(INTENT.map((item) => [item.value, item.label]));
