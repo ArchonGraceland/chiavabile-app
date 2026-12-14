@@ -500,8 +500,8 @@ const PROGRESS = [
   { slug: "15", axis: "mind", photo: "post-15-winebook.jpg", ago: 3.4 * 86400, text: "Finished the book on Barolo. Kept a note on every bottle since; the cheap ones taught me most.", alt: "A wine book and a glass of red" },
 
   { slug: "03", axis: "service", theme: "flourishing", beneficiary: "Two sixth-formers", photo: "post-03-forms.jpg", ago: 10 * 3600, text: "Sat with them over their university forms. Both first in the family to apply, both sent.", alt: "Application forms and two pens on a table" },
-  { slug: "22", axis: "service", theme: "flourishing", beneficiary: "The tenants on the third floor", photo: "post-22-letter.jpg", ago: 2.2 * 86400, text: "Read a neighbour's rent letter line by line. She is owed 240 back and now has it in writing.", alt: "A rent letter, highlighter and two cups of tea" },
-  { slug: "23", axis: "service", theme: "repair", beneficiary: "The riverbank behind the bar", photo: "post-23-crates.jpg", ago: 3.1 * 86400, text: "Back room cleared before Saturday. Crates stacked, glass sorted, three bags to the tip.", alt: "Crates and sorted glass in a bar back room" },
+  { slug: "22", axis: "service", theme: "transparency", beneficiary: "The block association", photo: "post-22-audit.jpg", ago: 2.2 * 86400, text: "Took the agency's capital budget apart with an AI read. The 40k for the depot appears once and never in the minutes.", alt: "A laptop with a budget spreadsheet and a marked-up printout" },
+  { slug: "23", axis: "service", theme: "peace", beneficiary: "The neighbours who stopped reading", photo: "post-23-peace.jpg", ago: 3.1 * 86400, text: "Summarised the latest Holy Land round for the neighbourhood list. Two paragraphs, sources linked, no shouting.", alt: "A notebook with two columns of notes on a map" },
 ];
 
 const postSummary = [];

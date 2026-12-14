@@ -1,5 +1,7 @@
 if (typeof window === "undefined") globalThis.window = globalThis;
 
+import { SERVICE_PROJECTS } from "./progress.js";
+
 /**
  * Profile schema, defaults and the relay publish budget.
  *
@@ -83,17 +85,8 @@ export const PROMPT_IDEAS = [
 
 export const PROMPT_Q_LIMIT = 80;
 
-/** Concrete group deeds. Themes stay implicit; the lead word is the only label. */
-export const DEED_IDEAS = [
-  { theme: "peace", text: "Sorting donations for a resettlement centre" },
-  { theme: "peace", text: "Kitchen shift at the veterans' drop-in" },
-  { theme: "wages", text: "Intake desk at the wage-theft clinic" },
-  { theme: "wages", text: "Sunday shift at the workers' co-op cafe" },
-  { theme: "debt", text: "Debt advice desk at the library" },
-  { theme: "debt", text: "Reading a loan letter for a neighbour" },
-  { theme: "records", text: "Transcribing the council minutes" },
-  { theme: "records", text: "Budget-watch meeting at the town hall" },
-];
+/** Concrete activities. Themes stay implicit; the type label carries the rest. */
+export const DEED_IDEAS = SERVICE_PROJECTS;
 
 /**
  * The scale: rizz, vibe, drip and scene, read as a short OCEAN sketch.

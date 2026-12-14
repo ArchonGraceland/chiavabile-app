@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   emptyPost, normalizeImages, validatePost, buildPostTemplate, parsePost,
-  buildReactionTemplate, parseReaction, TEXT_LIMIT, MAX_IMAGES,
+  buildReactionTemplate, parseReaction, TEXT_LIMIT, MAX_IMAGES, THEMES,
 } from "../../js/progress.js";
 
 const NOW = 1_800_000_000;
@@ -27,6 +27,18 @@ test("a service post needs a beneficiary and a direction", () => {
   assert.ok(validatePost(post({ axis: "service" }), NOW, []).some((line) => /better off/i.test(line)));
   assert.ok(validatePost(post({ axis: "service", beneficiary: "The tenants" }), NOW, []).some((line) => /direction/i.test(line)));
   assert.deepEqual(validatePost(post({ axis: "service", beneficiary: "The tenants", theme: "peace" }), NOW, []), []);
+});
+
+test("themes carry text-project samples and their own tag", () => {
+  assert.deepEqual(THEMES.map((theme) => theme.key), ["peace", "flourishing", "transparency"]);
+  for (const theme of THEMES) {
+    assert.ok(theme.hint);
+    assert.ok(theme.projects.length >= 2);
+    for (const project of theme.projects) assert.equal(project.type, "Text project");
+  }
+  const template = buildPostTemplate(post({ axis: "service", theme: "transparency", beneficiary: "The block" }), "dr5r");
+  assert.ok(template.tags.some((tag) => tag.join(" ") === "t theme-transparency"));
+  assert.equal(parsePost({ kind: 20, id: "i", pubkey: "p", created_at: 1, content: "x", tags: template.tags }).theme, "transparency");
 });
 
 test("one post a day", () => {

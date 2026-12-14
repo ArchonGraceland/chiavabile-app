@@ -1,6 +1,6 @@
 {
   "tag": "chiavabile-seed",
-  "updatedAt": 1797279496,
+  "updatedAt": 1797280510,
   "profiles": [
     {
       "slug": "01",
@@ -256,55 +256,55 @@
   "posts": [
     {
       "slug": "04",
-      "id": "ef90f5e1c57f6f3f87c55bc770b3c21e3d5cb0d2b57d9a5d01e062bb37cd56b2",
+      "id": "b3162f514b907fb0626a67a4de5902e60ec3cf603b40ddb41557bf310d1129ad",
       "axis": "body",
       "acks": 1
     },
     {
       "slug": "12",
-      "id": "3d905b08d0a9c3013426e91ba4165947b63bdd7eddff26353a4ac5bb2a9be083",
+      "id": "55b9b338f4eaa8d2439f5e30f3271fe30d7bfcb4519cee30cfece999e93805be",
       "axis": "body",
       "acks": 1
     },
     {
       "slug": "17",
-      "id": "d804e69fa22edf52f846e8bb34f4c0338755e6049ac5eb0c3803197a3e42455a",
+      "id": "2acb0634fdf2d6cb65bc3e284342a109126d2fa2390117d75525d99ed505fee5",
       "axis": "body",
       "acks": 1
     },
     {
       "slug": "08",
-      "id": "e292104c4b014f870173e2cc644481ea6c79e0b3cbdaad845b455039ae8ce7a6",
+      "id": "f290a2ded0bb8d5b1caf5a7ba7cda7acb07fa6fe56bcb3c776513b21598efa68",
       "axis": "mind",
       "acks": 1
     },
     {
       "slug": "05",
-      "id": "99dbbcc59401ea4f47b08dd4a042e02faab4bd3e329328aa4fa6be66d781d118",
+      "id": "677de2c563dc85e59e9cbd40796d47ba2177eb5292d1e32ce98f8682a3579b0d",
       "axis": "mind",
       "acks": 1
     },
     {
       "slug": "15",
-      "id": "dbcf4bd0d9ac081f89f89ee4bbba0f5bd00a085a76775109dd0cbcb5e414dcee",
+      "id": "4d5d22cdcc96cceccc8d92ccf82bfe33be6e434d0ef36427e4a1d2f9457c0703",
       "axis": "mind",
       "acks": 1
     },
     {
       "slug": "03",
-      "id": "edb737c4bd2b32975bb387ddb6a516e117540a91874f214b0bdc8e7007c1dfcf",
+      "id": "c4fac8ffe39c5e181297db2c89ca975883ad5b2c2dbefcd720ddff7f711797ac",
       "axis": "service",
       "acks": 1
     },
     {
       "slug": "22",
-      "id": "8aefe861eda559dbcc734d54c3d5da74d10f9ad76a0818d4786330901d19206b",
+      "id": "9a0115f54307b75ad8abd991170833b5617c7f88c47efe4226b3b57299e8b0ab",
       "axis": "service",
       "acks": 1
     },
     {
       "slug": "23",
-      "id": "0257c97f969bed544258329d63ac3e4d3881e9e4d6a0993b6b8cd44f2af6c10a",
+      "id": "b5904b3a195aed8e749eb4b5914667ec8163f4343a0acfa3dfe883023dc9bf65",
       "axis": "service",
       "acks": 1
     }

@@ -3,8 +3,8 @@
  * somebody asked for. Text sits on relays as NIP-68 picture events (kind 20);
  * bytes sit on Blossom. Nothing passes through an app server.
  *
- * Service posts name who ended up better off and one of four directions:
- * peace, flourishing, records, repair. Reactions are NIP-25 kind 7 and only
+ * Service posts name who ended up better off and one of three directions:
+ * peace, flourishing, transparency. Reactions are NIP-25 kind 7 and only
  * positive, one per man per post.
  */
 
@@ -29,31 +29,39 @@ const AXES = [
 const AXIS_LABELS = Object.fromEntries(AXES.map((axis) => [axis.key, axis.label]));
 
 /**
- * The four directions a service post can pull in. Broad enough for a man to
- * invent his own deed, concrete enough to point at one.
+ * The three directions a service post can pull in, with sample text projects
+ * under each. The samples are prompts, not a fixed list: a man writes his own
+ * activity. Group events to join will sit beside them later.
  */
 export const THEMES = [
   {
     key: "peace", label: "Peace and harmony",
-    hint: "People who were strangers, or on opposite sides, sharing a room.",
-    examples: ["Sorting donations for a resettlement centre", "Kitchen shift at the veterans' drop-in"],
+    hint: "People who were strangers, or on opposite sides, sharing a room. At home or in the Holy Land.",
+    projects: [
+      { type: "Text project", text: "Summarising a Holy Land peace round in plain English" },
+      { type: "Text project", text: "Tracking which Holy Land talks are still alive" },
+    ],
   },
   {
     key: "flourishing", label: "Flourishing",
-    hint: "Wages, debt, learning, health: room for a life to grow.",
-    examples: ["Intake desk at the wage-theft clinic", "Debt advice desk at the library"],
+    hint: "Wages, learning, health, the commute: room for a life to grow.",
+    projects: [
+      { type: "Text project", text: "Auditing a subway platform for lights and leaks" },
+      { type: "Text project", text: "Logging dirty subway cars and reporting them" },
+    ],
   },
   {
-    key: "records", label: "Against corruption",
-    hint: "Records and money kept where people can see them.",
-    examples: ["Transcribing the council minutes", "Budget-watch meeting at the town hall"],
-  },
-  {
-    key: "repair", label: "Against degradation",
-    hint: "Something worn down, cleaned up or kept from being thrown away.",
-    examples: ["Saturday river sweep with Riverkeeper", "Repair cafe shift at the church hall"],
+    key: "transparency", label: "Transparency",
+    hint: "Records and money an agency would rather keep quiet, checked in public.",
+    projects: [
+      { type: "Text project", text: "Auditing a city agency's budget with an AI read" },
+      { type: "Text project", text: "Checking an agency's minutes against its spending" },
+    ],
   },
 ];
+export const SERVICE_PROJECTS = THEMES.flatMap((theme) =>
+  theme.projects.map((project) => ({ theme: theme.key, ...project }))
+);
 export const THEME_LABELS = Object.fromEntries(THEMES.map((theme) => [theme.key, theme.label]));
 export const BENEFICIARY_LIMIT = 60;
 

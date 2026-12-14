@@ -50,9 +50,9 @@ does the filtering.
 The Feed tab is where the practice becomes activity: one photo and one line a
 day about body, mind or service. It is a mutual support group, not a market: no
 links to services, no shop front, one post a day. Service posts name who ends up
-better off and pick a direction: peace and harmony, flourishing, clean records,
-or repair against degradation. The four directions are nudges, not categories to
-comply with; the man invents the deed.
+better off and pick a direction: peace and harmony, flourishing, or
+transparency. The three directions are nudges, not categories to comply with;
+the man invents the activity.
 
 Profiles carry MSM-specific fields: position, build, looking-for,
 HIV/PrEP/testing, languages, a practice card (body, mind, service, a next step,
@@ -61,12 +61,13 @@ drip and scene), and two questions a reader can ask about something visible in
 the profile. Primary surfaces are Discover, Likes, Chats, Me and
 Settings.
 
-Service lines name a real group deed with a result, such as a river
-sweep or a food-bank shift. The section stays concrete so the profile does not
-turn into a mutual-appraisal society. Eight tap-to-fill ideas lean on four
-quiet themes: peace, wages, debt and public records, so the app nudges without
-a slogan. The card renders only filled fields and each row opens the like sheet
-with a practice reason.
+Service lines name a concrete activity with a result, such as a Holy Land
+summary or a subway audit. The section stays concrete so the profile does not
+turn into a mutual-appraisal society. Six tap-to-fill ideas, labelled text
+projects, lean on three quiet themes: peace, flourishing and transparency, so
+the app nudges without a slogan; group events to join come later. The card
+renders only filled fields and each row opens the like sheet with a practice
+reason.
 
 Positioning: privacy and ownership. Photos can stay local, go to public Blossom,
 or go to a server the man runs. Discovery works on coarse geohashes, so only a
@@ -82,7 +83,7 @@ the footer of `open-source.html`.
   `geo.js`, `relay.js`, `media.js`, `dealbreakers.js`, `chat.js`,
   `moderation.js`, `reputation.js`.
 - `js/progress.js` is an ES module imported by `app.js`; it carries the feed,
-  the four directions and reactions. Classic scripts cannot share a page with
+  the three directions and reactions. Classic scripts cannot share a page with
   it, because their top-level `const`s collide with `reputation.js`.
 - Every local script tag and every ES module import carries `?v=__BUILD__` so
   the service worker cannot pair a new `app.js` with an old engine. Do not add
@@ -329,8 +330,8 @@ watch reply rates, tune the deck, delete the stale e2e accounts, remove the
 last OpenDate copy, ship Web Push, fill practice cards on the seeds.
 
 Done in Phase 0: Not ready / Later shelf on likes, quiet hours field, per-chat
-slow mode. Done in Phase 1: the scale, the photo feed and its four directions,
-one post a day, positive reactions only, six seed posts.
+slow mode. Done in Phase 1: the scale, the photo feed and its three directions,
+one post a day, positive reactions only, nine seed posts.
 
 Next is Phase 1b, reciprocity and grace, then circles and symposia.
 
@@ -359,7 +360,7 @@ white-label conversations.
 - 2026-12-14: the deed board was replaced by the photo feed. It read as
   performative: scheduling seats and marking attendance was overhead for a thin
   network. Deeds now live inside service posts, which name a beneficiary and a
-  direction (peace, flourishing, records, repair) instead of an address.
+  direction (peace, flourishing, transparency) instead of an address.
 - 2026-12-14: feed rules. NIP-68 kind 20, Blossom for bytes, three images, one
   post a day, positive NIP-25 reactions only, no replies in v1. Posting needs a
   camera verification. Copy says mutual support, not marketing.

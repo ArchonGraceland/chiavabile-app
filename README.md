@@ -52,7 +52,7 @@ js/sanitize.js     escaping and URL guards
 js/schema.js       profile v2, publish budget
 js/media.js        scrub, upload, local blobs
 js/media-settings.js
-js/progress.js     photo feed, four directions, reactions
+js/progress.js     photo feed, three directions, reactions
 js/db.js, crypto.js, geo.js, relay.js, chat.js, moderation.js
 media-server/      Blossom BUD-01 host, Docker, Caddy, systemd
 tests/
@@ -91,7 +91,7 @@ Profiles carry two "Ask me a question" entries. The owner writes a question that
 
 The Feed tab is the point of the app: one photo and one line a day about body, mind or service. It is a mutual support group for getting better, not a market. No links to sell, no shop front.
 
-Service posts name who ends up better off and pick one of four directions: peace and harmony, flourishing, clean records, or repair against degradation. The directions are nudges; the deed is the man's own. Posting needs a camera verification, allows three images and one post a day, and reactions are positive only.
+Service posts name who ends up better off and pick one of three directions: peace and harmony, flourishing, or transparency. The directions are nudges; the activity is the man's own. The tap-to-fill samples are labelled text projects (a Holy Land summary, a subway audit, an AI budget read) and he can type his own. Posting needs a camera verification, allows three images and one post a day, and reactions are positive only.
 
 The demo feed is nine seed posts, three per axis, tagged `chiavabile-progress-seed`; their photos are AI-generated, kept in `seed/photos/post-*.jpg`. Their ids are recorded in `seed/manifest.json`; `node scripts/delete-seed-posts.mjs --dry` lists them and the same command without `--dry` withdraws them with NIP-09 deletions. `scripts/clear-seed-posts.mjs` finds every seed-tagged post on the relays, including orphans from older runs, and withdraws them in one pass.
 

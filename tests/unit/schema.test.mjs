@@ -79,10 +79,11 @@ test("quiet hours are trimmed and optional", () => {
   assert.deepEqual(validateProfile(p), []);
 });
 
-test("deed ideas cover the four themes and fit the field", () => {
+test("deed ideas cover the three themes, labelled as text projects, and fit the field", () => {
   const themes = new Set(DEED_IDEAS.map((idea) => idea.theme));
-  assert.deepEqual([...themes].sort(), ["debt", "peace", "records", "wages"]);
+  assert.deepEqual([...themes].sort(), ["flourishing", "peace", "transparency"]);
   for (const idea of DEED_IDEAS) {
+    assert.equal(idea.type, "Text project");
     assert.ok(idea.text.length <= PRACTICE_LIMIT);
     assert.equal(normalizeProfile({ practiceService: idea.text }).practiceService, idea.text);
   }

@@ -2317,13 +2317,14 @@ class ChiavabileApp {
                 <button type="button" class="chip ${draft.theme === theme.key ? 'selected' : ''}" data-progress-theme="${theme.key}">${esc(theme.label)}</button>
               `).join('')}
             </div>
-            ${draft.theme ? `<span class="fine">${esc(Progress.THEMES.find((theme) => theme.key === draft.theme).hint)}</span>` : '<span class="fine">Peace, flourishing, clean records, repair. Pick the one it pulls toward.</span>'}
+            ${draft.theme ? `<span class="fine">${esc(Progress.THEMES.find((theme) => theme.key === draft.theme).hint)}</span>` : '<span class="fine">Peace, flourishing or transparency. Pick the one it pulls toward.</span>'}
             ${draft.theme ? `
               <div class="deed-ideas">
-                ${Progress.THEMES.find((theme) => theme.key === draft.theme).examples.map((example) => `
-                  <button type="button" class="deed-idea" data-progress-example="${esc(example)}">${esc(example)}</button>
+                ${Progress.THEMES.find((theme) => theme.key === draft.theme).projects.map((project) => `
+                  <button type="button" class="deed-idea" data-progress-example="${esc(project.text)}"><span>${esc(project.type)}</span>${esc(project.text)}</button>
                 `).join('')}
               </div>
+              <span class="fine">Samples are text projects. Write your own activity if you have something else.</span>
             ` : ''}
           </div>
         ` : ''}
@@ -2658,10 +2659,10 @@ class ChiavabileApp {
           <div class="form-group">
             <label class="form-label" for="profPracticeService">Service</label>
             <input class="form-input" id="profPracticeService" maxlength="80" value="${esc(p.practiceService)}" placeholder="Saturday river sweep with Riverkeeper" />
-            <span class="fine">A group deed, two hours, one result. Someone ends up better off.</span>
+            <span class="fine">A concrete activity, one result, someone left better off. The samples are text projects; type your own if you have something else.</span>
             <div class="deed-ideas" id="deedIdeas">
               ${Schema.DEED_IDEAS.map((idea) => `
-                <button type="button" class="deed-idea" data-deed="${esc(idea.text)}"><span>${idea.theme}</span>${esc(idea.text)}</button>
+                <button type="button" class="deed-idea" data-deed="${esc(idea.text)}"><span>${esc(idea.theme)} · ${esc(idea.type.toLowerCase())}</span>${esc(idea.text)}</button>
               `).join('')}
             </div>
           </div>

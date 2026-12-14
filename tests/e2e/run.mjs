@@ -303,14 +303,14 @@ async function main() {
     await page.waitForTimeout(300);
     assert.match(await page.locator("#progressHint").innerText(), /better off/i);
     await page.fill("#progressBeneficiary", "The riverbank");
-    await page.click("[data-progress-theme=repair]");
+    await page.click("[data-progress-theme=transparency]");
     await page.setInputFiles('.progress-file[data-progress-slot="0"]', photo);
     await page.waitForTimeout(1500);
     await page.click("button[type=submit]");
     await page.locator(".progress-card").first().waitFor({ timeout: 15000 });
     assert.match(await page.locator(".progress-card").first().innerText(), /Sorted bags/);
     assert.match(await page.locator(".progress-card").first().innerText(), /riverbank/i);
-    assert.match(await page.locator(".progress-card").first().innerText(), /degradation|Against degradation/i);
+    assert.match(await page.locator(".progress-card").first().innerText(), /transparency/i);
     const stored = await page.evaluate(async () => (await window.ChiavabileProgress.list()).length);
     assert.ok(stored >= 1);
 
