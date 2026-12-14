@@ -1,6 +1,6 @@
 if (typeof window === "undefined") globalThis.window = globalThis;
 
-import { SERVICE_PROJECTS } from "./progress.js";
+import { SERVICE_PROJECTS } from "./progress.js?v=__BUILD__";
 
 /**
  * Profile schema, defaults and the relay publish budget.
