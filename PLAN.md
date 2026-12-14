@@ -293,6 +293,9 @@ discipline.
 decide whether to delete the stale e2e accounts, remove the last OpenDate copy,
 ship Web Push, fill practice cards on the seeds.
 
+Done in Phase 0: Not ready / Later shelf on likes, quiet hours field, per-chat
+slow mode.
+
 **Phase 2, first revenue.** Hosting waitlist and ten hand-provisioned tenants,
 one sponsor pilot, verification badge. Ship the licence signer.
 
