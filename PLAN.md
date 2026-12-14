@@ -35,6 +35,13 @@ There is no account server, no email, no password, no central moderation and
 no payment processing yet. Identity is an nsec held in IndexedDB, with a forced
 backup step.
 
+## 1a. Where we are (2026-12-14)
+
+- Production `a419306`. Phase 0 shipped: Not ready / Later shelf, quiet hours, per-chat slow mode.
+- Next: Phase 1, the deeds board (kinds `30084` deed, `30085` RSVP, `30086` done). Batches after it: reciprocity plus circles, then map, digest and ritual.
+- Open questions: is Not ready visible to the sender; are kinds `30084-30086` acceptable.
+- Rules that bit us: version every module import (`?v=__BUILD__`); run `npm test`, `npm run test:e2e` and browser-check before each push.
+
 ## 2. Product definition
 
 Free, open dating for men who like men, built so that effort rather than money
