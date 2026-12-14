@@ -55,7 +55,7 @@ transparency. The three directions are nudges, not categories to comply with;
 the man invents the activity.
 
 Profiles carry MSM-specific fields: position, build, looking-for,
-HIV/PrEP, languages, a practice card (body, mind, service, a next step,
+HIV status, languages, a practice card (body, mind, service, a next step,
 and the kind of meeting wanted), the scale (sixteen self-ratings over rizz, vibe,
 drip and scene), and two questions a reader can ask about something visible in
 the profile. Primary surfaces are Discover, Likes, Chats and Me; settings sit at the
@@ -378,7 +378,10 @@ white-label conversations.
   Unknown. Old values still render as stored. Seeds now say Negative on PrEP
   and On PrEP.
 - 2026-12-14: Last tested is gone from the editor, the card details and the
-  profile schema. HIV status and PrEP stay.
+  profile schema. HIV status stayed; PrEP went the same day.
+- 2026-12-14: PrEP (On PrEP, Not on PrEP, Interested) is gone from the editor,
+  the card details and the schema. The HIV options already name PrEP, so the
+  separate field repeated itself.
 - 2026-12-14: `schema.js` imported `progress.js` without a build query, so a
   browser with a cached older `progress.js` failed to boot with a missing
   `SERVICE_PROJECTS` export. The import is versioned now and a unit test checks

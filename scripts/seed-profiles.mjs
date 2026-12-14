@@ -425,7 +425,6 @@ for (const person of (POSTS_ONLY ? [] : PEOPLE)) {
     relationship: "",
     lookingFor: person.looking,
     hivStatus: "Negative on PrEP",
-    prep: "On PrEP",
     condoms: "Sometimes",
     languages: ["Italian", "English"],
     selfAnswers,
