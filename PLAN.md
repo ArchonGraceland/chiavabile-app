@@ -368,6 +368,9 @@ white-label conversations.
   debt, records. They are now three, peace, flourishing and transparency, with
   six labelled text-project samples (Holy Land summary, subway audit, AI budget
   read) that the man can overwrite. Group events to join come later.
+- 2026-12-14: "Kind of meeting" now offers Training Partner, FWB Buddy and
+  Activity Wingman, replacing Training partner, Company and A deed together.
+  Values are `training`, `fwb`, `wingman`.
 - 2026-12-14: "Not ready" stays silent to the sender; the like moves to Later
   with no notice, so a soft pass never reads as a rejection.
 - 2026-12-14: prompts became "Ask me a question": free text with eight concrete
