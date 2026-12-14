@@ -184,13 +184,36 @@ const Progress = {
   async list(limit = 60) {
     const store = db();
     if (!store?.getAllKV) return [];
+    const deleted = await this.deleted();
     const rows = await store.getAllKV();
     return rows
       .filter((row) => String(row.key).startsWith("progress:"))
       .map((row) => row.value)
-      .filter((post) => post?.id)
+      .filter((post) => post?.id && !deleted.has(post.id))
       .sort((a, b) => b.created_at - a.created_at)
       .slice(0, limit);
+  },
+
+  async deleted() {
+    const store = db();
+    const list = (store && (await store.get("progress_deleted"))) || [];
+    return new Set(list);
+  },
+
+  async markDeleted(ids) {
+    if (!ids?.length) return;
+    const store = db();
+    if (!store) return;
+    const list = (await store.get("progress_deleted")) || [];
+    await store.set("progress_deleted", [...new Set([...list, ...ids])].slice(-1000));
+  },
+
+  /** NIP-09 deletions of kind 20 events. */
+  async ingestDeletion(event) {
+    if (!event || Number(event.kind) !== 5) return [];
+    const ids = (event.tags || []).filter((tag) => tag[0] === "e").map((tag) => tag[1]).filter(Boolean);
+    await this.markDeleted(ids);
+    return ids;
   },
 
   async byAuthor(pubkey, limit = 3) {

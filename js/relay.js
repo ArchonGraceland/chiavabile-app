@@ -201,6 +201,21 @@ const OpenDateRelay = {
     }
   },
 
+  /** Deletions of progress posts (NIP-09), so withdrawn seeds leave the feed. */
+  subscribeProgressDeletions(onDeletion) {
+    const pool = this.getPool();
+    if (!pool) return null;
+    try {
+      const filter = { kinds: [5], '#k': ['20'], limit: 200 };
+      return pool.subscribeMany(this.relays(), [filter], {
+        onevent(event) { if (onDeletion) onDeletion(event); }
+      });
+    } catch (err) {
+      console.warn('Progress deletion subscription error:', err);
+      return null;
+    }
+  },
+
   /** Seed progress posts show in every region. */
   subscribeSeedProgress(onPost) {
     const pool = this.getPool();

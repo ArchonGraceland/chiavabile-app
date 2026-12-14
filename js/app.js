@@ -35,6 +35,7 @@ class ChiavabileApp {
     this.progressAuthor = "";
     this.progressSub = null;
     this.seedProgressSub = null;
+    this.progressDelSub = null;
     this.progressByAuthor = {};
     this.progressNames = {};
     this.progressDraft = null;
@@ -2077,6 +2078,7 @@ class ChiavabileApp {
 
     if (this.progressSub) { try { this.progressSub.close(); } catch {} }
     if (this.seedProgressSub) { try { this.seedProgressSub.close(); } catch {} }
+    if (this.progressDelSub) { try { this.progressDelSub.close(); } catch {} }
     if (!this.identity?.pubkey || !relay) return;
 
     const cells = geo && this.currentGeohash
@@ -2084,6 +2086,16 @@ class ChiavabileApp {
       : [];
     if (cells.length) this.progressSub = relay.subscribeProgress(cells, (event) => this.ingestProgress(event));
     if (relay.subscribeSeedProgress) this.seedProgressSub = relay.subscribeSeedProgress((event) => this.ingestProgress(event));
+    if (relay.subscribeProgressDeletions) this.progressDelSub = relay.subscribeProgressDeletions((event) => this.ingestProgressDeletion(event));
+
+    const deletions = await relay.fetchEvents({ kinds: [5], "#k": ["20"] }, 300);
+    for (const event of deletions) await Progress.ingestDeletion(event);
+  }
+
+  async ingestProgressDeletion(event) {
+    const ids = await Progress.ingestDeletion(event);
+    if (!ids?.length) return;
+    if (this.activeTab === 'progress' && this.progressView?.mode !== 'compose') this.renderProgressView();
   }
 
   async ingestProgress(event) {

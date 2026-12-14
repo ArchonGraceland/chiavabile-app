@@ -485,34 +485,23 @@ for (const person of (POSTS_ONLY ? [] : PEOPLE)) {
 
 
 /**
- * Feed posts so the empty feed is legible. Every one carries
- * `chiavabile-progress-seed` and its id goes into the manifest, so
- * scripts/delete-seed-posts.mjs can withdraw them later.
+ * Nine feed posts, three per axis, so every category has something in it.
+ * Body is training, mind is a book finished, service is a hand given nearby.
+ * Every one carries `chiavabile-progress-seed` and its id goes into the
+ * manifest, so scripts/delete-seed-posts.mjs can withdraw them later.
  */
 const PROGRESS = [
-  { slug: "04", axis: "body", ago: 2 * 3600, text: "Week six. Third set at 80, hands still shaking.", alt: "Hands on a rack between sets" },
-  { slug: "23", axis: "service", theme: "repair", beneficiary: "The riverbank behind the bar", ago: 12 * 3600, text: "Back room cleared before Saturday. Crates stacked by the door, glass sorted, three bags to the tip.", alt: "Crates stacked in a bar back room" },
-  { slug: "24", axis: "mind", ago: 26 * 3600, text: "Rebound the spine of a 1962 atlas. Learned why sewing frames exist.", alt: "A book in a sewing frame" },
-  { slug: "05", axis: "service", theme: "records", beneficiary: "Anyone who reads the minutes", ago: 34 * 3600, text: "Two hours transcribing the planning meeting. The good bit: a vote nobody expected.", alt: "A laptop and a notebook on a kitchen table" },
-  { slug: "22", axis: "service", theme: "flourishing", beneficiary: "The tenants on the third floor", ago: 42 * 3600, text: "Sat with a neighbour and read her rent letter line by line. She is owed 240 back.", alt: "A letter and two cups on a table" },
-  { slug: "25", axis: "body", ago: 50 * 3600, text: "Salsa class, fifth week. Still on the wrong count, still going.", alt: "A tiled studio floor" },
+  { slug: "04", axis: "body", ago: 3 * 3600, text: "Week six. Third set at 80, hands still shaking.", alt: "Hands on a rack between sets" },
+  { slug: "12", axis: "body", ago: 30 * 3600, text: "First month back after the shoulder. Rows at 40, nothing fancy, every set logged.", alt: "A rowing machine in a gym" },
+  { slug: "17", axis: "body", ago: 2.6 * 86400, text: "Thirty k before work. Cold hands, empty path, the good kind of tired.", alt: "A bicycle leaning on a bridge rail" },
 
-  { slug: "12", axis: "body", ago: 5 * 3600, text: "First month back after the shoulder. Rows at 40, nothing fancy, every set logged.", alt: "A rowing machine in a gym" },
-  { slug: "13", axis: "body", ago: 28 * 3600, text: "Nine hundred metres of climbing, one banana, no stops. Slow but clean.", alt: "A switchback road below a ridge" },
-  { slug: "17", axis: "body", ago: 55 * 3600, text: "Thirty k before work. Cold hands, empty path, the good kind of tired.", alt: "A bicycle leaning on a bridge rail" },
-  { slug: "25", axis: "body", ago: 3.2 * 86400, text: "Down two kilos and the class still kicks my arse. Both things count.", alt: "Weights on a rubber floor" },
+  { slug: "08", axis: "mind", ago: 6 * 3600, text: "Read a whole novel in Italian without a dictionary. Missed about a tenth and did not care.", alt: "A paperback with a cracked spine" },
+  { slug: "05", axis: "mind", ago: 1.8 * 86400, text: "Finished the urbanism doorstop. Best chapter was on benches; counted the ones on my street.", alt: "A thick book open on a table" },
+  { slug: "15", axis: "mind", ago: 3.4 * 86400, text: "Finished the book on Barolo. Kept a note on every bottle since; the cheap ones taught me most.", alt: "A wine book and a glass on a table" },
 
-  { slug: "05", axis: "mind", ago: 7 * 3600, text: "Finished the urbanism doorstop. Best chapter was on benches; counted the ones on my street.", alt: "A thick book open on a table" },
-  { slug: "08", axis: "mind", ago: 2.4 * 86400, text: "Read a whole novel in Italian without a dictionary. Missed about a tenth and did not care.", alt: "A paperback with a cracked spine" },
-  { slug: "15", axis: "mind", ago: 3.6 * 86400, text: "Learned to taste, not just drink. A week of reading between a Barolo and a Nebbiolo.", alt: "Two wine glasses on a table" },
-  { slug: "19", axis: "mind", ago: 4.5 * 86400, text: "Cut a three-minute piece to ninety seconds. Everything removed made the rest louder.", alt: "Editing software on a laptop" },
-  { slug: "24", axis: "mind", ago: 5.5 * 86400, text: "Learned a Coptic stitch from a 1970s manual. Six attempts, one that holds.", alt: "An open book in a sewing frame" },
-
-  { slug: "03", axis: "service", theme: "flourishing", beneficiary: "Two sixth-formers", ago: 9 * 3600, text: "Sat with them over their university forms. Both first in the family to apply; both sent.", alt: "Forms and pens on a kitchen table" },
-  { slug: "11", axis: "service", theme: "peace", beneficiary: "The open table at the mosque", ago: 2 * 86400, text: "Cooked twelve trays for the open table. Four religions, one room, nobody asked to explain themselves.", alt: "Trays of food on a long table" },
-  { slug: "14", axis: "service", theme: "repair", beneficiary: "The cove", ago: 6.5 * 86400, text: "Cleaned the swimming spot in the rain. Two bags of cans, one tyre, a lot of fishing line.", alt: "A bag of litter on a rocky shore" },
-  { slug: "21", axis: "service", theme: "records", beneficiary: "Anyone who asks what is being built", ago: 7.5 * 86400, text: "Scanned the parish council's planning correspondence for the year. Searchable now.", alt: "A scanner and a stack of letters" },
-  { slug: "23", axis: "service", theme: "peace", beneficiary: "The building", ago: 8.5 * 86400, text: "Hosted the tenants' meeting in the back room. The landlord sent nobody, so we wrote the letter ourselves.", alt: "Chairs in a circle in a back room" },
+  { slug: "03", axis: "service", theme: "flourishing", beneficiary: "Two sixth-formers", ago: 10 * 3600, text: "Sat with them over their university forms. Both first in the family to apply, both sent.", alt: "Forms and pens on a kitchen table" },
+  { slug: "22", axis: "service", theme: "flourishing", beneficiary: "The tenants on the third floor", ago: 2.2 * 86400, text: "Read a neighbour's rent letter line by line. She is owed 240 back and now has it in writing.", alt: "A letter and two cups on a table" },
+  { slug: "23", axis: "service", theme: "repair", beneficiary: "The riverbank behind the bar", ago: 3.1 * 86400, text: "Back room cleared before Saturday. Crates stacked, glass sorted, three bags to the tip.", alt: "Crates stacked in a bar back room" },
 ];
 
 const postSummary = [];
