@@ -64,9 +64,11 @@ the footer of `open-source.html`.
 - Engines loaded before the controller: `db.js` (IndexedDB), `crypto.js`,
   `geo.js`, `relay.js`, `media.js`, `dealbreakers.js`, `chat.js`,
   `moderation.js`, `reputation.js`.
-- Every local script tag carries `?v=__BUILD__` so the service worker cannot
-  pair a new `app.js` with an old engine. Do not add an unversioned local
-  script.
+- Every local script tag and every ES module import carries `?v=__BUILD__` so
+  the service worker cannot pair a new `app.js` with an old engine. Do not add
+  an unversioned local script or import; `tests/unit/sw.test.mjs` enforces it.
+- The service worker fetches scripts network-first and other assets
+  stale-while-revalidate.
 - `sw.js` is versioned per build, network-first for navigation, cache-first
   with background refresh for assets, and pre-caches the shell.
 - `media-server/` is a standalone BUD-01 Blossom host with signed uploads,
