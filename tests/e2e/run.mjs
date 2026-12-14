@@ -264,6 +264,33 @@ async function main() {
     await context.close();
   });
 
+  await check("the scale scores and filters", async () => {
+    const { context, page } = await newUser("Scale User");
+    await page.click("[data-tab=profile]");
+    for (let i = 0; i < 16; i++) {
+      const value = i >= 12 ? 5 : 3;
+      await page.click(`[data-self="${i}"][data-value="${value}"]`);
+    }
+    await page.click("form#profileForm button[type=submit]");
+    await page.waitForTimeout(2500);
+    const stored = await page.evaluate(async () => (await window.OpenDateDB.get("my_profile")).selfScene);
+    assert.equal(stored, 4);
+    const npub = await page.evaluate(() => window.app.identity.npub);
+    await right.page.goto(`${BASE}/#u=${npub}`);
+    await right.page.evaluate(() => window.app.handleHashRoute());
+    await right.page.locator(".self-block").waitFor({ timeout: 12000 });
+    assert.match(await right.page.locator(".self-block").innerText(), /Open scene/);
+    assert.match(await right.page.locator(".self-block").innerText(), /4\.0|4,0/);
+    await right.page.click(".filter-trigger-btn");
+    await right.page.check("#filterScene");
+    await right.page.click('button:has-text("Apply Filters")');
+    await right.page.waitForTimeout(1200);
+    assert.match(await right.page.locator(".card-title").innerText(), /Scale User/i);
+    await right.page.evaluate(() => window.app.resetDiscoverFilters());
+    await right.page.waitForTimeout(400);
+    await context.close();
+  });
+
   await check("like, match and encrypted chat", async () => {
     const leftNpub = await left.page.evaluate(() => window.app.identity.npub);
     await right.page.goto(`${BASE}/#u=${leftNpub}`);

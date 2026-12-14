@@ -670,6 +670,95 @@ textarea:focus-visible {
   color: var(--ink-primary);
 }
 
+/* The scale: self-rated rizz, vibe, drip and scene */
+.self-block {
+  margin-top: 8px;
+  border: 1px solid var(--border-default);
+  border-left: 3px solid var(--bronze);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.self-row {
+  display: grid;
+  grid-template-columns: 44px 30px 1fr;
+  gap: 8px;
+  align-items: baseline;
+  padding: 7px 10px;
+  background: var(--surface-input);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.self-row:last-child {
+  border-bottom: none;
+}
+
+.self-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-secondary);
+}
+
+.self-score {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--bronze);
+}
+
+.self-text {
+  font-size: 13px;
+}
+
+.self-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.self-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.self-question {
+  font-size: 13px;
+}
+
+.self-picks {
+  display: flex;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.self-pick {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-tag);
+  background: transparent;
+  color: var(--ink-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.self-pick:hover {
+  border-color: var(--border-focus);
+  color: var(--ink-primary);
+}
+
+.self-pick.selected {
+  background: var(--terracotta);
+  border-color: var(--terracotta);
+  color: var(--ink-primary);
+}
+
 .deed-ideas {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -695,7 +784,7 @@ textarea:focus-visible {
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  opacity: 0.7;
+  color: var(--ink-secondary);
 }
 
 .deed-idea:hover {
@@ -1664,7 +1753,7 @@ h1,h2,h3{font-family:var(--font-display);font-weight:500;letter-spacing:-.01em}
 .btn-primary:hover{background:#BB5A3E;border-color:#BB5A3E}
 .btn-secondary{background:transparent;border-color:var(--border-default);color:var(--ink-primary)}
 .btn-secondary:hover{background:var(--surface-hover)}
-@media(max-width:420px){.form-row{grid-template-columns:1fr}.brand-logo{font-size:22px}.tab-btn{padding:12px 3px;font-size:11px}.deeds-head{flex-wrap:wrap}}
+@media(max-width:420px){.form-row{grid-template-columns:1fr}.brand-logo{font-size:22px}.tab-btn{padding:12px 3px;font-size:11px}.deeds-head{flex-wrap:wrap}.self-item{flex-direction:column;align-items:flex-start;gap:5px}.self-picks{width:100%}.self-pick{flex:1}}
 .page{max-width:720px;margin:0 auto;padding:32px 18px 64px}
 .page h1{font-size:clamp(38px,8vw,64px);line-height:.95;margin-bottom:18px}
 .page h2{font-size:24px;margin:28px 0 8px}

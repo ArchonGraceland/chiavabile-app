@@ -37,7 +37,7 @@ backup step.
 
 ## 1a. Where we are (2026-12-14)
 
-- Phase 0 and Phase 1 shipped: Not ready / Later shelf, quiet hours, per-chat slow mode, then the deeds board (kinds `30084` deed, `30085` RSVP, `30086` done) with host caps, seat math, an "I'm in" flow, a host-signed done record and a last-deed line on the card.
+- Phase 0 and Phase 1 shipped: Not ready / Later shelf, quiet hours, per-chat slow mode, the deeds board (kinds `30084` deed, `30085` RSVP, `30086` done) with host caps, seat math, an "I'm in" flow, a host-signed done record and a last-deed line on the card.
 - Next: reciprocity and grace, then circles and symposia, then the place map and weekly note.
 - Settled questions: Not ready stays silent to the sender; kinds `30084-30086` are accepted.
 - Rules that bit us: version every module import (`?v=__BUILD__`); a classic script cannot share top-level `const` names with another, so `js/deeds.js` loads as a module; run `npm test`, `npm run test:e2e` and browser-check before each push.
@@ -52,9 +52,9 @@ beneficiary who asked, a place, a time box, two to eight seats and a visible
 result. A host needs a verification or two vouches and may hold two open deeds
 until he has finished one. Deeds hide three hours after the start, the host
 records what got finished, and the last record sits on his card. Profiles carry MSM-specific fields: position, build,
-looking-for, HIV/PrEP/testing, tribes, languages, and a practice card: body,
-mind, service, a next step, and the kind of meeting wanted (training partner,
-company, a deed together). Primary surfaces are Discover, Likes, Chats, Me and
+looking-for, HIV/PrEP/testing, languages, a practice card (body, mind, service,
+a next step, and the kind of meeting wanted), and the scale: sixteen
+self-ratings over rizz, vibe, drip and scene. Primary surfaces are Discover, Likes, Chats, Me and
 Settings.
 
 Service lines name a real group deed with a result and a date, such as a river
@@ -199,6 +199,7 @@ and the reverse procedure.
 | Debug tooling | `2ab37f0`, `dcb08b5`, `ef9b5d8` |
 | Reply pressure | `0215459` |
 | Deeds board | `899fa23` |
+| Scale replaces tribes | pending |
 
 Deployments are listed in Vercel; the most recent good build at the time of
 writing is `dpl_3kmvmx9fBtyvHyux4TdQUbXkZ5TX` (`2186c0f`).
@@ -349,6 +350,11 @@ white-label conversations.
   three hours after its start. Sponsorship moves to a new kind `30087`.
 - 2026-12-14: "Not ready" stays silent to the sender; the like moves to Later
   with no notice, so a soft pass never reads as a rejection.
+- 2026-12-14: tribes dropped for the scale. Sixteen self-ratings map to rizz
+  (openness and extraversion), vibe (warmth and steadiness), drip
+  (conscientiousness) and scene (types, new places, effort over polish).
+  Scores publish; the card shows a band and a line, never a ranking. A high
+  scene band feeds an "open scene" deck filter.
 
 ## 14. Risks and compliance
 

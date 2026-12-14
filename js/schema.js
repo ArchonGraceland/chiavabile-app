@@ -78,18 +78,85 @@ export const DEED_IDEAS = [
   { theme: "records", text: "Budget-watch meeting at the town hall" },
 ];
 
-export const TRIBES = [
-  "Jock",
-  "Bear",
-  "Otter",
-  "Twink",
-  "Muscle",
-  "Leather",
-  "Geek",
-  "Daddy",
-  "Clean-cut",
-  "Alt",
+/**
+ * The scale: rizz, vibe, drip and scene, read as a short OCEAN sketch.
+ * Rizz is openness and extraversion, vibe is warmth and steadiness, drip is
+ * conscientiousness, and scene is the gay-specific one: comfort with types,
+ * scenes and effort. Bands, never decimals, carry the public copy.
+ */
+export const SELF_AXES = [
+  { key: "rizz", label: "Rizz", hint: "Openness and extraversion" },
+  { key: "vibe", label: "Vibe", hint: "Warmth and steadiness" },
+  { key: "drip", label: "Drip", hint: "Care and follow-through" },
+  { key: "scene", label: "Scene", hint: "Types, new places, effort over polish" },
 ];
+
+export const SELF_BANDS = {
+  rizz: {
+    low: "Better one-to-one, once the room thins.",
+    mid: "Warm once someone else opens.",
+    high: "Says hello first; says yes to the plan.",
+  },
+  vibe: {
+    low: "Reads the room sharply; needs a minute after a snub.",
+    mid: "Even company, with a temper if pushed.",
+    high: "Steady company; doesn't keep score.",
+  },
+  drip: {
+    low: "Improvises; charm carries the upkeep.",
+    mid: "Cleans up well when it counts.",
+    high: "Turns up, keeps the details.",
+  },
+  scene: {
+    low: "Guest list — the type comes first.",
+    mid: "Warms up beyond his usual.",
+    high: "Open scene — talks to all three of them.",
+  },
+};
+
+/** Five-point agreement. Eight reverse-keyed items keep the answers honest. */
+export const SELF_ITEMS = [
+  { axis: "rizz", text: "I open conversations with men I have never met." },
+  { axis: "rizz", text: "I say yes to a plan invented an hour ago." },
+  { axis: "rizz", text: "I ask questions about lives unlike mine." },
+  { axis: "rizz", text: "I stick to the same three places and the same kind of man.", reverse: true },
+  { axis: "vibe", text: "People tell me I am easy to be around." },
+  { axis: "vibe", text: "A slow reply does not change my mood." },
+  { axis: "vibe", text: "I repair quickly after a small clash." },
+  { axis: "vibe", text: "One cold look and my evening is ruined.", reverse: true },
+  { axis: "drip", text: "My shoes and hands are cared for." },
+  { axis: "drip", text: "I turn up when I said I would." },
+  { axis: "drip", text: "I finish what I start, even when it stops being fun." },
+  { axis: "drip", text: "My flat is a museum of unfinished projects.", reverse: true },
+  { axis: "scene", text: "A jock, a bear and a twink walk into a bar; I would talk to all three." },
+  { axis: "scene", text: "A man in a mesh top and track shoes holds my attention all night." },
+  { axis: "scene", text: "Effort beats polish: the badly dressed man who tries outranks the handsome man who coasts." },
+  { axis: "scene", text: "I check the type before the face.", reverse: true },
+];
+
+/** Band of a 1-5 axis score: low, mid or high; empty when unset. */
+export function selfBand(score) {
+  const n = Number(score) || 0;
+  if (n <= 0) return "";
+  if (n < 2.5) return "low";
+  if (n < 3.6) return "mid";
+  return "high";
+}
+
+/** Axis scores (one decimal, 0 when the four items are not all answered). */
+export function selfScores(answers) {
+  const out = { rizz: 0, vibe: 0, drip: 0, scene: 0 };
+  const list = Array.isArray(answers) ? answers : [];
+  for (const axis of SELF_AXES) {
+    const picks = SELF_ITEMS
+      .map((item, index) => ({ item, value: Number(list[index]) || 0 }))
+      .filter((entry) => entry.item.axis === axis.key);
+    if (picks.length !== 4 || picks.some((entry) => entry.value < 1 || entry.value > 5)) continue;
+    const total = picks.reduce((sum, entry) => sum + (entry.item.reverse ? 6 - entry.value : entry.value), 0);
+    out[axis.key] = Math.round((total / 4) * 10) / 10;
+  }
+  return out;
+}
 
 /** Profile defaults for a men-seeking-men app. */
 export function defaultProfile(locationLabel = "", geohash = "") {
@@ -114,7 +181,11 @@ export function defaultProfile(locationLabel = "", geohash = "") {
     prep: "",
     condoms: "Sometimes",
     languages: [],
-    tribes: [],
+    selfAnswers: [],
+    selfRizz: 0,
+    selfVibe: 0,
+    selfDrip: 0,
+    selfScene: 0,
     pronouns: "",
     smoking: "No",
     marijuana: "No",
@@ -224,6 +295,14 @@ export function normalizeProfile(raw) {
     profile[key] = String(profile[key] || "").trim().slice(0, PRACTICE_LIMIT);
   }
   if (!INTENT_LABELS[profile.intent]) profile.intent = "";
+  profile.selfAnswers = (Array.isArray(src.selfAnswers) ? src.selfAnswers : [])
+    .slice(0, SELF_ITEMS.length)
+    .map((value) => Math.min(5, Math.max(0, Math.round(Number(value) || 0))));
+  const scores = selfScores(profile.selfAnswers);
+  for (const key of ["selfRizz", "selfVibe", "selfDrip", "selfScene"]) {
+    const axis = key.slice(4).toLowerCase();
+    profile[key] = scores[axis];
+  }
   profile.quiet = String(profile.quiet || "").trim().slice(0, 20);
   profile.photos = (Array.isArray(src.photos) ? src.photos : []).filter((url) => typeof url === "string").slice(0, MAX_PHOTOS);
   profile.photoMeta = (Array.isArray(src.photoMeta) ? src.photoMeta : [])
@@ -259,7 +338,8 @@ export function validateProfile(profile) {
 window.ChiavabileSchema = {
   PROFILE_VERSION, PUBLISH_BUDGET, MAX_PHOTOS, MAX_LOCAL_PHOTOS,
   LOOKING_FOR, BODY_TYPES, POSITIONS, ENDOWMENT, RELATIONSHIP, HIV_STATUS,
-  YES_NO, PREP, TESTED, LANGUAGES, TRIBES, INTENT, INTENT_LABELS, PRACTICE_LIMIT, DEED_IDEAS,
+  YES_NO, PREP, TESTED, LANGUAGES, INTENT, INTENT_LABELS, PRACTICE_LIMIT, DEED_IDEAS,
+  SELF_AXES, SELF_BANDS, SELF_ITEMS, selfBand, selfScores,
   defaultProfile, isLocalPhoto, profileBytes, trimForPublish,
   compactProfileForLike, normalizeProfile, validateProfile,
 };

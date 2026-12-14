@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   defaultProfile, normalizeProfile, validateProfile, profileBytes,
   trimForPublish, compactProfileForLike, PUBLISH_BUDGET, MAX_LOCAL_PHOTOS, DEED_IDEAS, PRACTICE_LIMIT,
+  SELF_ITEMS, selfScores, selfBand,
 } from "../../js/schema.js";
 
 test("defaults are men-seeking-men", () => {
@@ -90,4 +91,40 @@ test("deed ideas cover the four themes and fit the field", () => {
 test("likes carry the practice lines", () => {
   const p = { ...defaultProfile("Roma", "sr2y"), practiceService: "Saturday river sweep" };
   assert.equal(compactProfileForLike(p).practiceService, "Saturday river sweep");
+});
+
+test("the scale has sixteen items, four per axis, one reverse each", () => {
+  assert.equal(SELF_ITEMS.length, 16);
+  for (const axis of ["rizz", "vibe", "drip", "scene"]) {
+    const items = SELF_ITEMS.filter((item) => item.axis === axis);
+    assert.equal(items.length, 4);
+    assert.equal(items.filter((item) => item.reverse).length, 1);
+  }
+});
+
+test("scores reverse the keyed item and ignore half-answered axes", () => {
+  const all = Array(16).fill(3);
+  assert.deepEqual(selfScores(all), { rizz: 3, vibe: 3, drip: 3, scene: 3 });
+  const flat = Array(16).fill(3);
+  flat[3] = 5;
+  assert.equal(selfScores(flat).rizz, 2.5);
+  const partial = Array(16).fill(3);
+  partial[0] = 0;
+  assert.equal(selfScores(partial).rizz, 0);
+});
+
+test("bands split low, mid and high", () => {
+  assert.equal(selfBand(0), "");
+  assert.equal(selfBand(1.2), "low");
+  assert.equal(selfBand(3), "mid");
+  assert.equal(selfBand(4.2), "high");
+});
+
+test("normalize keeps answers and recomputes scores, dropping tribes", () => {
+  const p = normalizeProfile({ selfAnswers: [5, 4, 4, 1, 3, 3, 3, 3, 3, 3, 3, 3, 5, 5, 5, 1], tribes: ["Bear"] });
+  assert.equal(p.selfAnswers.length, 16);
+  assert.equal(p.selfRizz, 4.5);
+  assert.equal(p.selfScene, 5);
+  assert.equal(p.selfVibe, 3);
+  assert.equal("tribes" in p, false);
 });

@@ -79,6 +79,10 @@ The app is deliberately effort-priced, never cash-priced:
 - vouches, meet confirmations and reply rate rank the deck;
 - three invites a month, with a lost slot when an invitee collects three reports.
 
+## The scale
+
+Tribes are gone. The profile carries sixteen self-ratings, five points each, over four axes: rizz (openness and extraversion), vibe (warmth and steadiness), drip (conscientiousness) and scene (types, new places, effort over polish). Eight items are reverse-keyed. Each axis shows a band and one line on the card, with the score beside it; a high scene band feeds the "open scene" filter. The scale is a sketch, not a verdict, and never gates anything.
+
 ## Deeds
 
 The Deeds tab is a board of small, time-boxed group jobs with a beneficiary who asked, a place, two to eight seats and a result. A host needs a camera verification or two vouches and may keep two deeds open until he has finished one. Guests RSVP, the host marks it done with a line (and an optional photo), and the last deed sits on his card. Deeds hide three hours after their start time.

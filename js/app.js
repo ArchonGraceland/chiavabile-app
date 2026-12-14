@@ -1062,7 +1062,6 @@ class ChiavabileApp {
     if (c.tested) details.push({ label: 'Last tested', value: c.tested });
     if (c.condoms && c.condoms !== 'Sometimes') details.push({ label: 'Condoms', value: c.condoms });
     if (c.languages?.length) details.push({ label: 'Languages', value: c.languages.join(', ') });
-    if (c.tribes?.length) details.push({ label: 'Tribes', value: c.tribes.join(', ') });
     if (c.jobTitle) details.push({ label: 'Work', value: c.jobTitle });
 
     const filteredInterests = (c.interests || []).filter(i => {
@@ -1077,6 +1076,16 @@ class ChiavabileApp {
     ].filter((row) => row.text);
     const intentLabel = Schema.INTENT_LABELS[c.intent] || '';
     const lastDeed = this.deedLastByHost?.[c.pubkey];
+    const selfRows = [
+      ['rizz', c.selfRizz],
+      ['vibe', c.selfVibe],
+      ['drip', c.selfDrip],
+      ['scene', c.selfScene],
+    ].map(([key, score]) => {
+      const band = Schema.selfBand(score);
+      const axis = Schema.SELF_AXES.find((item) => item.key === key);
+      return { key, score, band, label: axis.label, text: Schema.SELF_BANDS[key][band] };
+    }).filter((row) => row.band);
 
     this.cacheDiscoveryToken(c.pubkey);
 
@@ -1131,6 +1140,18 @@ class ChiavabileApp {
             `).join('')}
           </div>
           ${c.practiceNext ? `<div class="practice-next"><span>Next step</span> ${esc(c.practiceNext)}</div>` : ''}
+        ` : ''}
+
+        ${selfRows.length > 0 ? `
+          <div class="self-block">
+            ${selfRows.map((row) => `
+              <div class="self-row">
+                <span class="self-label">${row.label}</span>
+                <span class="self-score">${row.score.toFixed(1)}</span>
+                <span class="self-text">${esc(row.text)}</span>
+              </div>
+            `).join('')}
+          </div>
         ` : ''}
 
         ${lastDeed ? `
@@ -1349,6 +1370,7 @@ class ChiavabileApp {
       activeOnly: false,
       showNew: true,
       vouchedOnly: false,
+      sceneOpen: false,
       testOnly: false,
     };
   }
@@ -1367,6 +1389,7 @@ class ChiavabileApp {
     if (f.activeOnly) count++;
     if (!f.showNew) count++;
     if (f.vouchedOnly) count++;
+    if (f.sceneOpen) count++;
     if (f.testOnly) count++;
     return count;
   }
@@ -1393,6 +1416,7 @@ class ChiavabileApp {
     if (f.lookingFor?.length && !(c.lookingFor || []).some((item) => f.lookingFor.includes(item))) return false;
     if (f.position?.length && !f.position.includes(c.position)) return false;
     if (f.bodyType?.length && !f.bodyType.includes(c.bodyType)) return false;
+    if (f.sceneOpen && Schema.selfBand(c.selfScene) !== "high") return false;
     return true;
   }
 
@@ -1474,6 +1498,7 @@ class ChiavabileApp {
         <label class="check-row"><input type="checkbox" id="filterActiveOnly" ${f.activeOnly ? 'checked' : ''} /> Active in the last 7 days</label>
         <label class="check-row"><input type="checkbox" id="filterShowNew" ${f.showNew ? 'checked' : ''} /> Show profiles in their first week</label>
         <label class="check-row"><input type="checkbox" id="filterVouched" ${f.vouchedOnly ? 'checked' : ''} /> Vouched by two members only</label>
+        <label class="check-row"><input type="checkbox" id="filterScene" ${f.sceneOpen ? 'checked' : ''} /> Open scene only</label>
         <label class="check-row"><input type="checkbox" id="filterTestOnly" ${f.testOnly ? 'checked' : ''} /> Test profiles only</label>
       </div>
     `;
@@ -1500,6 +1525,7 @@ class ChiavabileApp {
     const activeEl = document.getElementById('filterActiveOnly');
     const newEl = document.getElementById('filterShowNew');
     const vouchedEl = document.getElementById('filterVouched');
+    const sceneEl = document.getElementById('filterScene');
     const testEl = document.getElementById('filterTestOnly');
     if (minEl) this.discoverFilters.ageMin = int(minEl.value, 18, 99, 18);
     if (maxEl) this.discoverFilters.ageMax = int(maxEl.value, 18, 99, 99);
@@ -1507,6 +1533,7 @@ class ChiavabileApp {
     if (activeEl) this.discoverFilters.activeOnly = activeEl.checked;
     if (newEl) this.discoverFilters.showNew = newEl.checked;
     if (vouchedEl) this.discoverFilters.vouchedOnly = vouchedEl.checked;
+    if (sceneEl) this.discoverFilters.sceneOpen = sceneEl.checked;
     if (testEl) this.discoverFilters.testOnly = testEl.checked;
     const db = window.OpenDateDB || window.DB;
     if (db) await db.set('discover_filters', this.discoverFilters);
@@ -1634,7 +1661,7 @@ class ChiavabileApp {
           <div class="bio-paragraph">${esc(p.bio || 'No bio provided.')}</div>
 
           <div class="tags-cluster">
-            ${(p.tribes || p.interests || []).map(i => `<span class="pill-tag">${esc(i)}</span>`).join('')}
+            ${(p.interests || []).map(i => `<span class="pill-tag">${esc(i)}</span>`).join('')}
           </div>
 
           <div class="card-actions">
@@ -2730,6 +2757,27 @@ class ChiavabileApp {
         </section>
 
         <section class="form-block">
+          <h3>The scale</h3>
+          <p class="fine">Sixteen statements, one minute. One means "not me", five means "very me". Honest beats flattering; the score is a sketch.</p>
+          <div class="self-form">
+            ${Schema.SELF_ITEMS.map((item, index) => `
+              <div class="self-item">
+                <span class="self-question">${esc(item.text)}</span>
+                <div class="self-picks" role="group" aria-label="${esc(item.text)}">
+                  ${[1, 2, 3, 4, 5].map((n) => `
+                    <button type="button" class="self-pick ${Number(p.selfAnswers[index]) === n ? 'selected' : ''}" data-self="${index}" data-value="${n}" aria-label="${n} of 5">${n}</button>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <p class="fine" id="selfStatus">${Schema.SELF_AXES.map((axis) => {
+            const score = p[`self${axis.key[0].toUpperCase()}${axis.key.slice(1)}`];
+            return score ? `${axis.label} ${score.toFixed(1)}` : '';
+          }).filter(Boolean).join(' · ') || 'Four answers per axis and it scores.'}</p>
+        </section>
+
+        <section class="form-block">
           <h3>Sexual health</h3>
           <div class="form-group"><span class="form-label">HIV status</span><div class="chips">${chip('hivStatus', 'hivStatus', Schema.HIV_STATUS)}</div></div>
           <div class="form-group"><span class="form-label">Last tested</span><div class="chips">${chip('tested', 'tested', Schema.TESTED)}</div></div>
@@ -2739,7 +2787,6 @@ class ChiavabileApp {
 
         <section class="form-block">
           <h3>About</h3>
-          <div class="form-group"><span class="form-label">Tribes</span><div class="chips">${multi('tribes', 'tribes', Schema.TRIBES)}</div></div>
           <div class="form-group"><span class="form-label">Languages</span><div class="chips">${multi('languages', 'languages', Schema.LANGUAGES)}</div></div>
           <div class="form-group">
             <label class="form-label" for="profJob">Work</label>
@@ -2801,6 +2848,16 @@ class ChiavabileApp {
       });
     });
 
+    container.querySelectorAll('[data-self]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const index = Number(button.dataset.self);
+        this.syncFormDraft();
+        this.myProfile.selfAnswers = this.myProfile.selfAnswers || [];
+        this.myProfile.selfAnswers[index] = Number(button.dataset.value);
+        this.renderProfileView();
+      });
+    });
+
     document.getElementById('deedIdeas')?.addEventListener('click', (event) => {
       const idea = event.target.closest('[data-deed]');
       if (!idea) return;
@@ -2856,6 +2913,7 @@ class ChiavabileApp {
       practiceService: value('profPracticeService'),
       practiceNext: value('profPracticeNext'),
       quiet: value('profQuiet'),
+      selfAnswers: this.myProfile.selfAnswers || [],
       intent: this.myProfile.intent,
       paused: Boolean(document.getElementById('profPaused')?.checked),
       prompts: [0, 1].map((idx) => ({

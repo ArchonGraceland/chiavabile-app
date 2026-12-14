@@ -16,6 +16,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import * as NT from "../media-server/node_modules/nostr-tools/lib/esm/index.js";
+import { SELF_ITEMS, selfScores } from "../js/schema.js";
 
 const RELAYS = ["wss://relay.primal.net", "wss://nos.lol", "wss://nostr.mom"];
 const SERVERS = ["https://blossom.primal.net", "https://blossom.nostr.build"];
@@ -28,31 +29,31 @@ const toHex = (bytes) => Array.from(bytes).map((byte) => byte.toString(16).padSt
 const fromHex = (hex) => Uint8Array.from(hex.match(/../g).map((pair) => parseInt(pair, 16)));
 
 const PEOPLE = [
-  { slug: "01", name: "Marco", age: 34, city: "Manhattan", gh: "dr5r", body: "Toned", position: "Versatile", height: 181, looking: ["Chat", "Dates"], tribes: ["Jock", "Clean-cut"], bio: "Architetto, mani curate, disco il sabato. Cerco qualcuno con cui perdere il pomeriggio." },
-  { slug: "02", name: "Luca", age: 27, city: "Brooklyn", gh: "dr5r", body: "Slim", position: "Bottom", height: 174, looking: ["Fun now", "Friends"], tribes: ["Twink"], bio: "Studio giurisprudenza e faccio troppi caffè. Scrivimi senza formalità." },
-  { slug: "03", name: "Paolo", age: 41, city: "Queens", gh: "dr5r", body: "Average", position: "Top", height: 178, looking: ["Dates", "Long-term"], tribes: ["Daddy"], bio: "Insegnante, cucino bene, parlo poco di mattina. Cerco qualcosa di vero." },
-  { slug: "04", name: "Davide", age: 36, city: "Bronx", gh: "dr5r", body: "Muscular", position: "Vers top", height: 185, looking: ["Chat", "Fun now"], tribes: ["Muscle"], bio: "Palestra alle sette, lavoro alle nove. Il resto si vede." },
-  { slug: "05", name: "Andrea", age: 29, city: "Staten Island", gh: "dr5r", body: "Slim", position: "Versatile", height: 176, looking: ["Chat", "Dates"], tribes: ["Geek"], bio: "Leggo, programmo, esco poco ma bene. Cerco compagnia intelligente." },
-  { slug: "06", name: "Stefano", age: 38, city: "Manhattan", gh: "dr5r", body: "Stocky", position: "Top", height: 180, looking: ["Fun now", "Friends"], tribes: ["Bear"], bio: "Designer. Barba curata, risata facile. Aperitivo e poi si vede." },
-  { slug: "07", name: "Matteo", age: 25, city: "Brooklyn", gh: "dr5r", body: "Toned", position: "Bottom", height: 172, looking: ["Chat", "Dates", "Friends"], tribes: ["Twink", "Alt"], bio: "Fotografo, perdo tempo nei mercatini. Caffè e camminata, senza fretta." },
-  { slug: "08", name: "Giulio", age: 47, city: "Queens", gh: "dr5r", body: "Average", position: "Versatile", height: 177, looking: ["Dates", "Long-term"], tribes: ["Daddy", "Geek"], bio: "Libraio. Ho una casa piena di dischi e poche pretese." },
-  { slug: "09", name: "Riccardo", age: 33, city: "Bronx", gh: "dr5r", body: "Muscular", position: "Vers bottom", height: 183, looking: ["Fun now", "Chat"], tribes: ["Jock"], bio: "Cucino per gli amici, corro per me. Scrivimi cosa ti va." },
-  { slug: "10", name: "Tommaso", age: 30, city: "Staten Island", gh: "dr5r", body: "Slim", position: "Versatile", height: 175, looking: ["Chat", "Dates"], tribes: ["Clean-cut"], bio: "Guida turistica per scelta, fiorentino per nascita. Ti faccio vedere la città vera." },
-  { slug: "11", name: "Alessio", age: 44, city: "Manhattan", gh: "dr5r", body: "Stocky", position: "Top", height: 179, looking: ["Fun now", "Friends"], tribes: ["Bear"], bio: "Cuoco. Parlo forte, abbraccio forte. Il mare a due passi." },
-  { slug: "12", name: "Fabio", age: 28, city: "Brooklyn", gh: "dr5r", body: "Toned", position: "Vers top", height: 182, looking: ["Chat", "Dates", "Fun now"], tribes: ["Jock", "Alt"], bio: "Allenatore. Caffè al banco, pranzo tardi, notte lunga." },
-  { slug: "13", name: "Enrico", age: 39, city: "Queens", gh: "dr5r", body: "Average", position: "Versatile", height: 176, looking: ["Dates"], tribes: ["Geek"], bio: "Ingegnere, bici, montagna quando posso. Cerco qualcuno tranquillo." },
-  { slug: "14", name: "Salvo", age: 26, city: "Bronx", gh: "dr5r", body: "Slim", position: "Bottom", height: 170, looking: ["Chat", "Friends"], tribes: ["Twink"], bio: "Studente, mare ogni giorno, famiglia rumorosa. Scrivimi." },
-  { slug: "15", name: "Pietro", age: 52, city: "Staten Island", gh: "dr5r", body: "Average", position: "Vers top", height: 180, looking: ["Dates", "Long-term"], tribes: ["Daddy", "Clean-cut"], bio: "Italiano a New York da vent'anni. Vino naturale, mostre, domeniche lente." },
-  { slug: "16", name: "Nico", age: 31, city: "Manhattan", gh: "dr5r", body: "Toned", position: "Versatile", height: 178, looking: ["Fun now", "Friends", "Chat"], tribes: ["Alt", "Muscle"], bio: "Tecnico audio, set techno, dormo poco. New York è casa da tre anni." },
-  { slug: "17", name: "Chris", age: 33, city: "Brooklyn", gh: "dr5r", body: "Toned", position: "Vers top", height: 180, looking: ["Chat", "Dates", "Fun now"], tribes: ["Jock", "Clean-cut"], bio: "Brooklyn, bici e caffè. Cerco qualcuno sveglio con cui perdere la sera." },
-  { slug: "18", name: "Rafa", age: 28, city: "Queens", gh: "dr5r", body: "Slim", position: "Versatile", height: 173, looking: ["Chat", "Friends"], tribes: ["Twink", "Alt"], bio: "Queens. Musica alta, cucina bassa. Scrivimi in italiano o inglese." },
-  { slug: "19", name: "Jon", age: 42, city: "Bronx", gh: "dr5r", body: "Average", position: "Top", height: 181, looking: ["Dates", "Long-term"], tribes: ["Daddy"], bio: "Editing di notte, diner alle due. Poche storie, buone." },
-  { slug: "20", name: "Malik", age: 36, city: "Staten Island", gh: "dr5r", body: "Muscular", position: "Versatile", height: 185, looking: ["Fun now", "Chat"], tribes: ["Jock", "Muscle"], bio: "Harlem. Palestra, soul, domeniche sul divano. Niente giri di parole." },
-  { slug: "21", name: "Theo", age: 25, city: "Manhattan", gh: "dr5r", body: "Slim", position: "Bottom", height: 171, looking: ["Chat", "Dates", "Friends"], tribes: ["Twink"], bio: "Bleached hair, pessimo senso dell'orientamento. Ti faccio ridere." },
-  { slug: "22", name: "Frank", age: 49, city: "Brooklyn", gh: "dr5r", body: "Average", position: "Vers top", height: 178, looking: ["Dates"], tribes: ["Daddy", "Geek"], bio: "Insegnante, parco, libri usati. Cerco calma e complicità." },
-  { slug: "23", name: "Ray", age: 52, city: "Queens", gh: "dr5r", body: "Bear", position: "Vers top", height: 183, job: "Bar owner", looking: ["Chat", "Dates", "Fun now"], tribes: ["Bear", "Muscle", "Daddy"], interests: ["Barbecue", "Woodworking", "Bears", "Cigar nights", "Sunday roasts", "Live music", "Dive bars", "Dogs"], photos: ["23.jpg", "23b.jpg"], verified: true, vouched: 3, metCount: 2, replyRate: 92, prompts: [{ q: "A perfect Sunday", a: "Slow smoker, cold beer, the game on, and someone worth talking to." }, { q: "You should message me if", a: "You like beards, brisket, and a man who fixes things." }], bio: "Brooklyn born, bar on Fifth. Shaved head, full beard, serious Sunday gravy. I want a man who can hold a conversation and a stare." },
-  { slug: "24", name: "Michael", age: 49, city: "Bronx", gh: "dr5r", body: "Muscular", position: "Versatile", height: 180, job: "Bookbinder", looking: ["Chat", "Dates", "Long-term"], tribes: ["Bear", "Muscle", "Clean-cut"], interests: ["Books", "Gym", "Vinyl", "Coffee", "Museums", "Hiking", "Dogs", "Cooking"], photos: ["24.jpg", "24b.jpg"], verified: true, vouched: 4, metCount: 1, replyRate: 88, prompts: [{ q: "A perfect Sunday", a: "Long walk, a used-book stall, lunch that runs into the evening." }, { q: "The way to my heart", a: "Bring me a paperback you loved and tell me why." }], bio: "Bookbinder in the East Village, gym before work, bookshops after. Hairy chest, soft spot for old paperbacks and long dinners. Say something with a little thought in it." },
-  { slug: "25", name: "Rico", age: 47, city: "Staten Island", gh: "dr5r", body: "Stocky", position: "Top", height: 180, job: "Chef", looking: ["Chat", "Dates", "Fun now"], tribes: ["Bear", "Daddy", "Leather"], interests: ["Cooking", "Salsa", "Baseball", "Beach days", "Cigars", "Family", "Motown", "Travel"], photos: ["25.jpg", "25b.jpg"], verified: true, vouched: 3, metCount: 3, replyRate: 90, prompts: [{ q: "A perfect Sunday", a: "Market in the morning, sauce on by noon, family around the table." }, { q: "You should message me if", a: "You can laugh at yourself and eat with your hands." }], bio: "Chef in Astoria, moustache since forever. I cook for a crowd, dance salsa badly, and take the Mets seriously. Feed me a good line and I'll feed you dinner." },
+  { slug: "01", self: [4, 3, 5, 3], name: "Marco", age: 34, city: "Manhattan", gh: "dr5r", body: "Toned", position: "Versatile", height: 181, looking: ["Chat", "Dates"], bio: "Architetto, mani curate, disco il sabato. Cerco qualcuno con cui perdere il pomeriggio." },
+  { slug: "02", self: [3, 2, 2, 4], name: "Luca", age: 27, city: "Brooklyn", gh: "dr5r", body: "Slim", position: "Bottom", height: 174, looking: ["Fun now", "Friends"], bio: "Studio giurisprudenza e faccio troppi caffè. Scrivimi senza formalità." },
+  { slug: "03", self: [2, 4, 4, 2], name: "Paolo", age: 41, city: "Queens", gh: "dr5r", body: "Average", position: "Top", height: 178, looking: ["Dates", "Long-term"], bio: "Insegnante, cucino bene, parlo poco di mattina. Cerco qualcosa di vero." },
+  { slug: "04", self: [3, 3, 5, 3], name: "Davide", age: 36, city: "Bronx", gh: "dr5r", body: "Muscular", position: "Vers top", height: 185, looking: ["Chat", "Fun now"], bio: "Palestra alle sette, lavoro alle nove. Il resto si vede." },
+  { slug: "05", self: [2, 4, 3, 3], name: "Andrea", age: 29, city: "Staten Island", gh: "dr5r", body: "Slim", position: "Versatile", height: 176, looking: ["Chat", "Dates"], bio: "Leggo, programmo, esco poco ma bene. Cerco compagnia intelligente." },
+  { slug: "06", self: [5, 4, 3, 5], name: "Stefano", age: 38, city: "Manhattan", gh: "dr5r", body: "Stocky", position: "Top", height: 180, looking: ["Fun now", "Friends"], bio: "Designer. Barba curata, risata facile. Aperitivo e poi si vede." },
+  { slug: "07", self: [3, 3, 4, 5], name: "Matteo", age: 25, city: "Brooklyn", gh: "dr5r", body: "Toned", position: "Bottom", height: 172, looking: ["Chat", "Dates", "Friends"], bio: "Fotografo, perdo tempo nei mercatini. Caffè e camminata, senza fretta." },
+  { slug: "08", self: [2, 4, 3, 2], name: "Giulio", age: 47, city: "Queens", gh: "dr5r", body: "Average", position: "Versatile", height: 177, looking: ["Dates", "Long-term"], bio: "Libraio. Ho una casa piena di dischi e poche pretese." },
+  { slug: "09", self: [4, 3, 3, 3], name: "Riccardo", age: 33, city: "Bronx", gh: "dr5r", body: "Muscular", position: "Vers bottom", height: 183, looking: ["Fun now", "Chat"], bio: "Cucino per gli amici, corro per me. Scrivimi cosa ti va." },
+  { slug: "10", self: [5, 4, 2, 4], name: "Tommaso", age: 30, city: "Staten Island", gh: "dr5r", body: "Slim", position: "Versatile", height: 175, looking: ["Chat", "Dates"], bio: "Guida turistica per scelta, fiorentino per nascita. Ti faccio vedere la città vera." },
+  { slug: "11", self: [5, 3, 3, 4], name: "Alessio", age: 44, city: "Manhattan", gh: "dr5r", body: "Stocky", position: "Top", height: 179, looking: ["Fun now", "Friends"], bio: "Cuoco. Parlo forte, abbraccio forte. Il mare a due passi." },
+  { slug: "12", self: [4, 3, 4, 4], name: "Fabio", age: 28, city: "Brooklyn", gh: "dr5r", body: "Toned", position: "Vers top", height: 182, looking: ["Chat", "Dates", "Fun now"], bio: "Allenatore. Caffè al banco, pranzo tardi, notte lunga." },
+  { slug: "13", self: [2, 5, 4, 2], name: "Enrico", age: 39, city: "Queens", gh: "dr5r", body: "Average", position: "Versatile", height: 176, looking: ["Dates"], bio: "Ingegnere, bici, montagna quando posso. Cerco qualcuno tranquillo." },
+  { slug: "14", self: [3, 3, 2, 5], name: "Salvo", age: 26, city: "Bronx", gh: "dr5r", body: "Slim", position: "Bottom", height: 170, looking: ["Chat", "Friends"], bio: "Studente, mare ogni giorno, famiglia rumorosa. Scrivimi." },
+  { slug: "15", self: [3, 4, 5, 3], name: "Pietro", age: 52, city: "Staten Island", gh: "dr5r", body: "Average", position: "Vers top", height: 180, looking: ["Dates", "Long-term"], bio: "Italiano a New York da vent'anni. Vino naturale, mostre, domeniche lente." },
+  { slug: "16", self: [4, 3, 3, 5], name: "Nico", age: 31, city: "Manhattan", gh: "dr5r", body: "Toned", position: "Versatile", height: 178, looking: ["Fun now", "Friends", "Chat"], bio: "Tecnico audio, set techno, dormo poco. New York è casa da tre anni." },
+  { slug: "17", self: [4, 4, 4, 3], name: "Chris", age: 33, city: "Brooklyn", gh: "dr5r", body: "Toned", position: "Vers top", height: 180, looking: ["Chat", "Dates", "Fun now"], bio: "Brooklyn, bici e caffè. Cerco qualcuno sveglio con cui perdere la sera." },
+  { slug: "18", self: [5, 3, 2, 4], name: "Rafa", age: 28, city: "Queens", gh: "dr5r", body: "Slim", position: "Versatile", height: 173, looking: ["Chat", "Friends"], bio: "Queens. Musica alta, cucina bassa. Scrivimi in italiano o inglese." },
+  { slug: "19", self: [2, 4, 5, 2], name: "Jon", age: 42, city: "Bronx", gh: "dr5r", body: "Average", position: "Top", height: 181, looking: ["Dates", "Long-term"], bio: "Editing di notte, diner alle due. Poche storie, buone." },
+  { slug: "20", self: [4, 3, 4, 3], name: "Malik", age: 36, city: "Staten Island", gh: "dr5r", body: "Muscular", position: "Versatile", height: 185, looking: ["Fun now", "Chat"], bio: "Harlem. Palestra, soul, domeniche sul divano. Niente giri di parole." },
+  { slug: "21", self: [4, 2, 2, 4], name: "Theo", age: 25, city: "Manhattan", gh: "dr5r", body: "Slim", position: "Bottom", height: 171, looking: ["Chat", "Dates", "Friends"], bio: "Bleached hair, pessimo senso dell'orientamento. Ti faccio ridere." },
+  { slug: "22", self: [2, 5, 4, 3], name: "Frank", age: 49, city: "Brooklyn", gh: "dr5r", body: "Average", position: "Vers top", height: 178, looking: ["Dates"], bio: "Insegnante, parco, libri usati. Cerco calma e complicità." },
+  { slug: "23", self: [4, 4, 3, 5], name: "Ray", age: 52, city: "Queens", gh: "dr5r", body: "Bear", position: "Vers top", height: 183, job: "Bar owner", looking: ["Chat", "Dates", "Fun now"], interests: ["Barbecue", "Woodworking", "Bears", "Cigar nights", "Sunday roasts", "Live music", "Dive bars", "Dogs"], photos: ["23.jpg", "23b.jpg"], verified: true, vouched: 3, metCount: 2, replyRate: 92, prompts: [{ q: "A perfect Sunday", a: "Slow smoker, cold beer, the game on, and someone worth talking to." }, { q: "You should message me if", a: "You like beards, brisket, and a man who fixes things." }], bio: "Brooklyn born, bar on Fifth. Shaved head, full beard, serious Sunday gravy. I want a man who can hold a conversation and a stare." },
+  { slug: "24", self: [3, 4, 5, 4], name: "Michael", age: 49, city: "Bronx", gh: "dr5r", body: "Muscular", position: "Versatile", height: 180, job: "Bookbinder", looking: ["Chat", "Dates", "Long-term"], interests: ["Books", "Gym", "Vinyl", "Coffee", "Museums", "Hiking", "Dogs", "Cooking"], photos: ["24.jpg", "24b.jpg"], verified: true, vouched: 4, metCount: 1, replyRate: 88, prompts: [{ q: "A perfect Sunday", a: "Long walk, a used-book stall, lunch that runs into the evening." }, { q: "The way to my heart", a: "Bring me a paperback you loved and tell me why." }], bio: "Bookbinder in the East Village, gym before work, bookshops after. Hairy chest, soft spot for old paperbacks and long dinners. Say something with a little thought in it." },
+  { slug: "25", self: [5, 4, 3, 5], name: "Rico", age: 47, city: "Staten Island", gh: "dr5r", body: "Stocky", position: "Top", height: 180, job: "Chef", looking: ["Chat", "Dates", "Fun now"], interests: ["Cooking", "Salsa", "Baseball", "Beach days", "Cigars", "Family", "Motown", "Travel"], photos: ["25.jpg", "25b.jpg"], verified: true, vouched: 3, metCount: 3, replyRate: 90, prompts: [{ q: "A perfect Sunday", a: "Market in the morning, sauce on by noon, family around the table." }, { q: "You should message me if", a: "You can laugh at yourself and eat with your hands." }], bio: "Chef in Astoria, moustache since forever. I cook for a crowd, dance salsa badly, and take the Mets seriously. Feed me a good line and I'll feed you dinner." },
 ];
 
 async function loadKeys() {
@@ -113,6 +114,17 @@ async function publish(event) {
   return results.filter(Boolean).length;
 }
 
+/** Turns four target axis scores into sixteen answers; reverse items invert. */
+const SELF_OFFSETS = [0, 1, -1, 0];
+function answersFor([rizz, vibe, drip, scene]) {
+  const targets = { rizz, vibe, drip, scene };
+  const seen = { rizz: 0, vibe: 0, drip: 0, scene: 0 };
+  return SELF_ITEMS.map((item) => {
+    const want = Math.min(5, Math.max(1, targets[item.axis] + SELF_OFFSETS[seen[item.axis]++]));
+    return item.reverse ? 6 - want : want;
+  });
+}
+
 const DEEDS_ONLY = process.argv.includes("--deeds-only");
 const keys = await loadKeys();
 const summary = [];
@@ -140,6 +152,9 @@ for (const person of (DEEDS_ONLY ? [] : PEOPLE)) {
     continue;
   }
 
+  const selfAnswers = answersFor(person.self);
+  const selfScore = selfScores(selfAnswers);
+
   const profile = {
     v: 2,
     name: person.name,
@@ -161,7 +176,11 @@ for (const person of (DEEDS_ONLY ? [] : PEOPLE)) {
     prep: "Not on PrEP",
     condoms: "Sometimes",
     languages: ["Italian", "English"],
-    tribes: person.tribes,
+    selfAnswers,
+    selfRizz: selfScore.rizz,
+    selfVibe: selfScore.vibe,
+    selfDrip: selfScore.drip,
+    selfScene: selfScore.scene,
     pronouns: "",
     smoking: "No",
     marijuana: "Sometimes",
