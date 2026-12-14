@@ -206,7 +206,7 @@ and the reverse procedure.
 | Scale replaces tribes | `f30a2cc` |
 | Ask-me-a-question prompts | `4c9fb29` |
 | Photo feed replaces deeds | `cf4939d` |
-| 21 seed feed posts, deletable by manifest | pending |
+| 20 seed feed posts, deletable by manifest | `30c3d5b` |
 
 Deployments are listed in Vercel; the most recent good build at the time of
 writing is `dpl_3kmvmx9fBtyvHyux4TdQUbXkZ5TX` (`2186c0f`).
