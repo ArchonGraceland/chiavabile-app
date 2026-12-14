@@ -1062,7 +1062,6 @@ class ChiavabileApp {
     if (c.lookingFor?.length) details.push({ label: 'Looking for', value: c.lookingFor.join(', ') });
     if (c.hivStatus) details.push({ label: 'HIV', value: c.hivStatus });
     if (c.prep) details.push({ label: 'PrEP', value: c.prep });
-    if (c.tested) details.push({ label: 'Last tested', value: c.tested });
     if (c.condoms && c.condoms !== 'Sometimes') details.push({ label: 'Condoms', value: c.condoms });
     if (c.languages?.length) details.push({ label: 'Languages', value: c.languages.join(', ') });
     if (c.jobTitle) details.push({ label: 'Work', value: c.jobTitle });
@@ -2702,7 +2701,6 @@ class ChiavabileApp {
         <section class="form-block">
           <h3>Sexual health</h3>
           <div class="form-group"><span class="form-label">HIV status</span><div class="chips">${chip('hivStatus', 'hivStatus', Schema.HIV_STATUS)}</div></div>
-          <div class="form-group"><span class="form-label">Last tested</span><div class="chips">${chip('tested', 'tested', Schema.TESTED)}</div></div>
           <div class="form-group"><span class="form-label">PrEP</span><div class="chips">${chip('prep', 'prep', Schema.PREP)}</div></div>
           <div class="form-group"><span class="form-label">Condoms</span><div class="chips">${chip('condoms', 'condoms', Schema.YES_NO)}</div></div>
         </section>

@@ -55,7 +55,7 @@ transparency. The three directions are nudges, not categories to comply with;
 the man invents the activity.
 
 Profiles carry MSM-specific fields: position, build, looking-for,
-HIV/PrEP/testing, languages, a practice card (body, mind, service, a next step,
+HIV/PrEP, languages, a practice card (body, mind, service, a next step,
 and the kind of meeting wanted), the scale (sixteen self-ratings over rizz, vibe,
 drip and scene), and two questions a reader can ask about something visible in
 the profile. Primary surfaces are Discover, Likes, Chats and Me; settings sit at the
@@ -377,6 +377,8 @@ white-label conversations.
   untransmittable, replacing Negative, Positive undetectable, Positive and
   Unknown. Old values still render as stored. Seeds now say Negative on PrEP
   and On PrEP.
+- 2026-12-14: Last tested is gone from the editor, the card details and the
+  profile schema. HIV status and PrEP stay.
 - 2026-12-14: "Not ready" stays silent to the sender; the like moves to Later
   with no notice, so a soft pass never reads as a rejection.
 - 2026-12-14: prompts became "Ask me a question": free text with eight concrete

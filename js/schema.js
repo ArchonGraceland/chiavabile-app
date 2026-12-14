@@ -53,8 +53,6 @@ export const YES_NO = ["Yes", "No", "Sometimes"];
 
 export const PREP = ["On PrEP", "Not on PrEP", "Interested"];
 
-export const TESTED = ["This month", "1-3 months ago", "3-6 months ago", "Over 6 months ago", "Never"];
-
 export const LANGUAGES = ["Italian", "English", "French", "Spanish", "German", "Portuguese", "Other"];
 
 /** What a man wants from a first meeting, in plain words. */
@@ -187,7 +185,6 @@ export function defaultProfile(locationLabel = "", geohash = "") {
     relationship: "",
     lookingFor: [],
     hivStatus: "",
-    tested: "",
     prep: "",
     condoms: "Sometimes",
     languages: [],
@@ -348,7 +345,7 @@ export function validateProfile(profile) {
 window.ChiavabileSchema = {
   PROFILE_VERSION, PUBLISH_BUDGET, MAX_PHOTOS, MAX_LOCAL_PHOTOS,
   LOOKING_FOR, BODY_TYPES, POSITIONS, ENDOWMENT, RELATIONSHIP, HIV_STATUS,
-  YES_NO, PREP, TESTED, LANGUAGES, INTENT, INTENT_LABELS, PRACTICE_LIMIT, DEED_IDEAS,
+  YES_NO, PREP, LANGUAGES, INTENT, INTENT_LABELS, PRACTICE_LIMIT, DEED_IDEAS,
   PROMPT_IDEAS, PROMPT_Q_LIMIT,
   SELF_AXES, SELF_BANDS, SELF_ITEMS, selfBand, selfScores,
   defaultProfile, isLocalPhoto, profileBytes, trimForPublish,
