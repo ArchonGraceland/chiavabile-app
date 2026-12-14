@@ -66,6 +66,18 @@ export const INTENT_LABELS = Object.fromEntries(INTENT.map((item) => [item.value
 
 export const PRACTICE_LIMIT = 80;
 
+/** Concrete group deeds. Themes stay implicit; the lead word is the only label. */
+export const DEED_IDEAS = [
+  { theme: "peace", text: "Sorting donations for a resettlement centre" },
+  { theme: "peace", text: "Kitchen shift at the veterans' drop-in" },
+  { theme: "wages", text: "Intake desk at the wage-theft clinic" },
+  { theme: "wages", text: "Sunday shift at the workers' co-op cafe" },
+  { theme: "debt", text: "Debt advice desk at the library" },
+  { theme: "debt", text: "Reading a loan letter for a neighbour" },
+  { theme: "records", text: "Transcribing the council minutes" },
+  { theme: "records", text: "Budget-watch meeting at the town hall" },
+];
+
 export const TRIBES = [
   "Jock",
   "Bear",
@@ -245,7 +257,7 @@ export function validateProfile(profile) {
 window.ChiavabileSchema = {
   PROFILE_VERSION, PUBLISH_BUDGET, MAX_PHOTOS, MAX_LOCAL_PHOTOS,
   LOOKING_FOR, BODY_TYPES, POSITIONS, ENDOWMENT, RELATIONSHIP, HIV_STATUS,
-  YES_NO, PREP, TESTED, LANGUAGES, TRIBES, INTENT, INTENT_LABELS, PRACTICE_LIMIT,
+  YES_NO, PREP, TESTED, LANGUAGES, TRIBES, INTENT, INTENT_LABELS, PRACTICE_LIMIT, DEED_IDEAS,
   defaultProfile, isLocalPhoto, profileBytes, trimForPublish,
   compactProfileForLike, normalizeProfile, validateProfile,
 };

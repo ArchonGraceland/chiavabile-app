@@ -431,6 +431,39 @@ textarea:focus-visible {
   margin-right: 6px;
 }
 
+.deed-ideas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.deed-idea {
+  padding: 5px 7px;
+  border: 1px dashed var(--border-default);
+  border-radius: 4px;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+
+.deed-idea span {
+  display: block;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.deed-idea:hover {
+  border-color: var(--ink-secondary);
+  color: var(--ink-primary);
+}
+
 .intent-chip {
   display: inline-block;
   margin-left: 6px;

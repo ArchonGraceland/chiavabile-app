@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   defaultProfile, normalizeProfile, validateProfile, profileBytes,
-  trimForPublish, compactProfileForLike, PUBLISH_BUDGET, MAX_LOCAL_PHOTOS,
+  trimForPublish, compactProfileForLike, PUBLISH_BUDGET, MAX_LOCAL_PHOTOS, DEED_IDEAS, PRACTICE_LIMIT,
 } from "../../js/schema.js";
 
 test("defaults are men-seeking-men", () => {
@@ -68,6 +68,15 @@ test("practice is optional for publishing", () => {
   assert.deepEqual(validateProfile(p), []);
   p.practiceBody = "Bench twice a week";
   assert.deepEqual(validateProfile(p), []);
+});
+
+test("deed ideas cover the four themes and fit the field", () => {
+  const themes = new Set(DEED_IDEAS.map((idea) => idea.theme));
+  assert.deepEqual([...themes].sort(), ["debt", "peace", "records", "wages"]);
+  for (const idea of DEED_IDEAS) {
+    assert.ok(idea.text.length <= PRACTICE_LIMIT);
+    assert.equal(normalizeProfile({ practiceService: idea.text }).practiceService, idea.text);
+  }
 });
 
 test("likes carry the practice lines", () => {

@@ -46,8 +46,10 @@ Settings.
 
 Service lines name a real group deed with a result and a date, such as a river
 sweep or a food-bank shift. The section stays concrete so the profile does not
-turn into a mutual-appraisal society. The card renders only filled fields and
-each row opens the like sheet with a practice reason.
+turn into a mutual-appraisal society. Eight tap-to-fill ideas lean on four
+quiet themes: peace, wages, debt and public records, so the app nudges without
+a slogan. The card renders only filled fields and each row opens the like sheet
+with a practice reason.
 
 Positioning: privacy and ownership. Photos can stay local, go to public Blossom,
 or go to a server the man runs. Discovery works on coarse geohashes, so only a

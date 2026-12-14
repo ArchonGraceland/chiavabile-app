@@ -2101,7 +2101,12 @@ class ChiavabileApp {
           <div class="form-group">
             <label class="form-label" for="profPracticeService">Service</label>
             <input class="form-input" id="profPracticeService" maxlength="80" value="${esc(p.practiceService)}" placeholder="Saturday river sweep with Riverkeeper" />
-            <span class="fine">A real group deed: two hours, one result, someone who asked for it.</span>
+            <span class="fine">A group deed, two hours, one result. Someone ends up better off.</span>
+            <div class="deed-ideas" id="deedIdeas">
+              ${Schema.DEED_IDEAS.map((idea) => `
+                <button type="button" class="deed-idea" data-deed="${esc(idea.text)}"><span>${idea.theme}</span>${esc(idea.text)}</button>
+              `).join('')}
+            </div>
           </div>
           <div class="form-group">
             <label class="form-label" for="profPracticeNext">Next step</label>
@@ -2189,6 +2194,12 @@ class ChiavabileApp {
       });
     });
 
+    document.getElementById('deedIdeas')?.addEventListener('click', (event) => {
+      const idea = event.target.closest('[data-deed]');
+      if (!idea) return;
+      const field = document.getElementById('profPracticeService');
+      if (field) field.value = idea.dataset.deed;
+    });
     document.getElementById('profGps')?.addEventListener('click', () => this.detectProfileLocation());
     document.getElementById('profBio')?.addEventListener('input', (event) => {
       document.getElementById('bioCount').textContent = `${event.target.value.length}/500`;

@@ -242,6 +242,10 @@ async function main() {
       practiceNext: "Book the 9am slot",
       intent: "service",
     });
+    await page.click("[data-tab=profile]");
+    const firstIdea = await page.locator("[data-deed]").first().getAttribute("data-deed");
+    await page.locator("[data-deed]").first().click();
+    assert.equal(await page.inputValue("#profPracticeService"), firstIdea);
     const npub = await page.evaluate(() => window.app.identity.npub);
     await right.page.goto(`${BASE}/#u=${npub}`);
     await right.page.evaluate(() => window.app.handleHashRoute());
