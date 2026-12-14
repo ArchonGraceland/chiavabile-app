@@ -208,6 +208,7 @@ and the reverse procedure.
 | Photo feed replaces deeds | `cf4939d` |
 | 20 seed feed posts, deletable by manifest | `30c3d5b` |
 | Nine seed posts, three per axis | pending |
+| AI images for the seed posts | pending |
 
 Deployments are listed in Vercel; the most recent good build at the time of
 writing is `dpl_3kmvmx9fBtyvHyux4TdQUbXkZ5TX` (`2186c0f`).

@@ -491,17 +491,17 @@ for (const person of (POSTS_ONLY ? [] : PEOPLE)) {
  * manifest, so scripts/delete-seed-posts.mjs can withdraw them later.
  */
 const PROGRESS = [
-  { slug: "04", axis: "body", ago: 3 * 3600, text: "Week six. Third set at 80, hands still shaking.", alt: "Hands on a rack between sets" },
-  { slug: "12", axis: "body", ago: 30 * 3600, text: "First month back after the shoulder. Rows at 40, nothing fancy, every set logged.", alt: "A rowing machine in a gym" },
-  { slug: "17", axis: "body", ago: 2.6 * 86400, text: "Thirty k before work. Cold hands, empty path, the good kind of tired.", alt: "A bicycle leaning on a bridge rail" },
+  { slug: "04", axis: "body", photo: "post-04-squat.jpg", ago: 3 * 3600, text: "Week six. Third set at 80, hands still shaking.", alt: "Chalked hands on a loaded barbell" },
+  { slug: "12", axis: "body", photo: "post-12-rowing.jpg", ago: 30 * 3600, text: "First month back after the shoulder. Rows at 40, nothing fancy, every set logged.", alt: "A rowing machine in a morning gym" },
+  { slug: "17", axis: "body", photo: "post-17-bike.jpg", ago: 2.6 * 86400, text: "Thirty k before work. Cold hands, empty path, the good kind of tired.", alt: "A road bike on a bridge at dawn" },
 
-  { slug: "08", axis: "mind", ago: 6 * 3600, text: "Read a whole novel in Italian without a dictionary. Missed about a tenth and did not care.", alt: "A paperback with a cracked spine" },
-  { slug: "05", axis: "mind", ago: 1.8 * 86400, text: "Finished the urbanism doorstop. Best chapter was on benches; counted the ones on my street.", alt: "A thick book open on a table" },
-  { slug: "15", axis: "mind", ago: 3.4 * 86400, text: "Finished the book on Barolo. Kept a note on every bottle since; the cheap ones taught me most.", alt: "A wine book and a glass on a table" },
+  { slug: "08", axis: "mind", photo: "post-08-book.jpg", ago: 6 * 3600, text: "Read a whole novel in Italian without a dictionary. Missed about a tenth and did not care.", alt: "A cracked paperback on a bookshop counter" },
+  { slug: "05", axis: "mind", photo: "post-05-reading.jpg", ago: 1.8 * 86400, text: "Finished the urbanism doorstop. Best chapter was on benches; counted the ones on my street.", alt: "A thick book open with a pencil in the gutter" },
+  { slug: "15", axis: "mind", photo: "post-15-winebook.jpg", ago: 3.4 * 86400, text: "Finished the book on Barolo. Kept a note on every bottle since; the cheap ones taught me most.", alt: "A wine book and a glass of red" },
 
-  { slug: "03", axis: "service", theme: "flourishing", beneficiary: "Two sixth-formers", ago: 10 * 3600, text: "Sat with them over their university forms. Both first in the family to apply, both sent.", alt: "Forms and pens on a kitchen table" },
-  { slug: "22", axis: "service", theme: "flourishing", beneficiary: "The tenants on the third floor", ago: 2.2 * 86400, text: "Read a neighbour's rent letter line by line. She is owed 240 back and now has it in writing.", alt: "A letter and two cups on a table" },
-  { slug: "23", axis: "service", theme: "repair", beneficiary: "The riverbank behind the bar", ago: 3.1 * 86400, text: "Back room cleared before Saturday. Crates stacked, glass sorted, three bags to the tip.", alt: "Crates stacked in a bar back room" },
+  { slug: "03", axis: "service", theme: "flourishing", beneficiary: "Two sixth-formers", photo: "post-03-forms.jpg", ago: 10 * 3600, text: "Sat with them over their university forms. Both first in the family to apply, both sent.", alt: "Application forms and two pens on a table" },
+  { slug: "22", axis: "service", theme: "flourishing", beneficiary: "The tenants on the third floor", photo: "post-22-letter.jpg", ago: 2.2 * 86400, text: "Read a neighbour's rent letter line by line. She is owed 240 back and now has it in writing.", alt: "A rent letter, highlighter and two cups of tea" },
+  { slug: "23", axis: "service", theme: "repair", beneficiary: "The riverbank behind the bar", photo: "post-23-crates.jpg", ago: 3.1 * 86400, text: "Back room cleared before Saturday. Crates stacked, glass sorted, three bags to the tip.", alt: "Crates and sorted glass in a bar back room" },
 ];
 
 const postSummary = [];
@@ -511,7 +511,7 @@ for (const item of PROGRESS) {
   let photo = seedPhotos[item.slug];
   if (!photo) {
     try {
-      const image = await readFile(join(ROOT, "seed/photos", `${item.slug}.jpg`));
+      const image = await readFile(join(ROOT, "seed/photos", item.photo || `${item.slug}.jpg`));
       const url = await upload(image, fromHex(key));
       if (!url) continue;
       photo = { url, w: 864, h: 1152 };
