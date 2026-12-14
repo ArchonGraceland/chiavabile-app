@@ -1060,7 +1060,7 @@ class ChiavabileApp {
         <div class="profile-card-header">
           <div>
             <div class="card-title">${safeName}, ${int(c.age, 18, 99, 30)}${active ? ' <span class="online-dot" title="Active this week"></span>' : ''}${c.testProfile ? ' <span class="pill-tag seed-badge">TEST</span>' : ''}</div>
-            <div class="card-subtitle">${esc(c.locationLabel || this.locationLabel)}${intentLabel ? ` <span class="intent-chip">${esc(intentLabel)}</span>` : ''}</div>
+            <div class="card-subtitle">${esc(c.locationLabel || this.locationLabel)}${c.quiet ? ` · usually answers ${esc(c.quiet)}` : ''}${intentLabel ? ` <span class="intent-chip">${esc(intentLabel)}</span>` : ''}</div>
           </div>
           <div style="display: flex; align-items: center; gap: 8px;">
             ${c.verifiedSelfie ? `<span class="verified-badge">Live Verified</span>` : ''}
@@ -1573,52 +1573,97 @@ class ChiavabileApp {
       return;
     }
 
+    const active = likes.filter(like => like.shelf !== 'later');
+    const later = likes.filter(like => like.shelf === 'later');
+
+    const item = (like) => {
+      const p = Schema.normalizeProfile(like.senderProfile || {});
+      const likeName = esc(p.name || 'Anonymous');
+      const deferred = like.shelf === 'later';
+      return `
+        <article class="likes-inbox-item" id="like-${like.id}">
+          <div class="profile-card-header">
+            <div>
+              <div class="card-title">${likeName}, ${int(p.age, 18, 99, 30)}</div>
+              <div class="card-subtitle">${esc(p.locationLabel || this.locationLabel)}</div>
+            </div>
+            ${p.verifiedSelfie ? `<span class="verified-badge">Live Verified</span>` : ''}
+          </div>
+
+          ${like.note ? `
+            <div class="intro-note-bubble">
+              <div style="font-size: 11px; text-transform: uppercase; color: var(--ink-secondary); margin-bottom: 2px;">
+                Target: ${esc(like.targetItem || 'Profile')}
+              </div>
+              <strong>Intro Note:</strong> "${esc(like.note)}"
+            </div>
+          ` : ''}
+
+          <div class="bio-paragraph">${esc(p.bio || 'No bio provided.')}</div>
+
+          <div class="tags-cluster">
+            ${(p.tribes || p.interests || []).map(i => `<span class="pill-tag">${esc(i)}</span>`).join('')}
+          </div>
+
+          <div class="card-actions">
+            <button type="button" class="btn btn-secondary" onclick="window.app.dismissLike('${jsArg(like.id)}')">
+              Pass
+            </button>
+            ${deferred ? `
+              <button type="button" class="btn btn-secondary" onclick="window.app.undeferLike('${jsArg(like.id)}')">
+                Back to inbox
+              </button>
+            ` : `
+              <button type="button" class="btn btn-secondary" onclick="window.app.deferLike('${jsArg(like.id)}')">
+                Not ready
+              </button>
+            `}
+            <button type="button" class="btn btn-primary" onclick="window.app.acceptMatch('${jsArg(like.id)}', '${jsArg(like.senderPubkey)}', '${jsArg(p.name || 'Anonymous')}', ${p.verifiedSelfie ? 'true' : 'false'})">
+              Match &amp; Chat
+            </button>
+          </div>
+        </article>
+      `;
+    };
+
     container.innerHTML = `
       <div style="font-size: 13px; color: var(--ink-secondary); margin-bottom: 8px;">
         Transparent Likes: All incoming likes and notes are 100% visible and free to match with.
       </div>
-      <div style="display: flex; flex-direction: column; gap: 14px;">
-        ${likes.map(like => {
-          const p = Schema.normalizeProfile(like.senderProfile || {});
-          const likeName = esc(p.name || 'Anonymous');
-          return `
-            <article class="likes-inbox-item" id="like-${like.id}">
-              <div class="profile-card-header">
-                <div>
-                  <div class="card-title">${likeName}, ${int(p.age, 18, 99, 30)}</div>
-                  <div class="card-subtitle">${esc(p.locationLabel || this.locationLabel)}</div>
-                </div>
-                ${p.verifiedSelfie ? `<span class="verified-badge">Live Verified</span>` : ''}
-              </div>
-
-              ${like.note ? `
-                <div class="intro-note-bubble">
-                  <div style="font-size: 11px; text-transform: uppercase; color: var(--ink-secondary); margin-bottom: 2px;">
-                    Target: ${esc(like.targetItem || 'Profile')}
-                  </div>
-                  <strong>Intro Note:</strong> "${esc(like.note)}"
-                </div>
-              ` : ''}
-
-              <div class="bio-paragraph">${esc(p.bio || 'No bio provided.')}</div>
-
-              <div class="tags-cluster">
-                ${(p.tribes || p.interests || []).map(i => `<span class="pill-tag">${esc(i)}</span>`).join('')}
-              </div>
-
-              <div class="card-actions">
-                <button type="button" class="btn btn-secondary" onclick="window.app.dismissLike('${jsArg(like.id)}')">
-                  Pass
-                </button>
-                <button type="button" class="btn btn-primary" onclick="window.app.acceptMatch('${jsArg(like.id)}', '${jsArg(like.senderPubkey)}', '${jsArg(p.name || 'Anonymous')}', ${p.verifiedSelfie ? 'true' : 'false'})">
-                  Match &amp; Chat
-                </button>
-              </div>
-            </article>
-          `;
-        }).join('')}
-      </div>
+      ${active.length > 0 ? `
+        <div class="likes-list">${active.map(item).join('')}</div>
+      ` : `
+        <div class="state-box">
+          <div class="state-title">Nothing New</div>
+          <div class="state-desc">The likes below are waiting in Later.</div>
+        </div>
+      `}
+      ${later.length > 0 ? `
+        <div class="likes-section-head">Later <span>${later.length}</span></div>
+        <div class="likes-list">${later.map(item).join('')}</div>
+      ` : ''}
     `;
+  }
+
+  async setLikeShelf(id, shelf) {
+    const db = window.OpenDateDB || window.DB;
+    if (!db) return;
+    const like = (await db.getAllLikes()).find(item => item.id === id);
+    if (!like) return;
+    if (shelf) like.shelf = shelf;
+    else delete like.shelf;
+    await db.saveLike(like);
+    this.renderLikesView();
+  }
+
+  async deferLike(id) {
+    await this.setLikeShelf(id, 'later');
+    this.showToast('Moved to Later.');
+  }
+
+  async undeferLike(id) {
+    await this.setLikeShelf(id, null);
+    this.showToast('Back in the inbox.');
   }
 
   async dismissLike(id) {
@@ -1748,6 +1793,23 @@ class ChiavabileApp {
     `;
   }
 
+  async isSlowChat(pubkey) {
+    const db = window.OpenDateDB || window.DB;
+    const map = db ? await db.get('chat_slow') : null;
+    return Boolean(map?.[pubkey]);
+  }
+
+  async toggleSlowChat() {
+    const partner = this.activeChatPartner;
+    const db = window.OpenDateDB || window.DB;
+    if (!partner || !db) return;
+    const map = (await db.get('chat_slow')) || {};
+    if (map[partner.pubkey]) delete map[partner.pubkey];
+    else map[partner.pubkey] = true;
+    await db.set('chat_slow', map);
+    this.renderThreadView(partner);
+  }
+
   openChatThread(partnerPubkey, partnerName, partnerVerified = false) {
     this.activeChatPartner = { pubkey: partnerPubkey, name: partnerName, verified: partnerVerified };
     this.renderThreadView(this.activeChatPartner);
@@ -1762,6 +1824,7 @@ class ChiavabileApp {
     const msgs = db ? await db.getMessages(partner.pubkey) : [];
 
     const hasScamPattern = msgs.some(m => m.senderPubkey === partner.pubkey && chatEngine?.detectScamPatterns(m.text).suspicious);
+    const slow = await this.isSlowChat(partner.pubkey);
 
     container.innerHTML = `
       <div class="thread-container">
@@ -1774,11 +1837,14 @@ class ChiavabileApp {
                 <span>${esc(partner.name)}</span>
                 ${partner.verified ? `<span class="verified-badge" style="font-size: 9px; padding: 1px 5px;">Verified</span>` : ''}
               </div>
-              <div style="font-size: 11px; color: var(--ink-secondary);">End-to-End Encrypted</div>
+              <div style="font-size: 11px; color: var(--ink-secondary);">${slow ? 'In no hurry · ' : ''}End-to-End Encrypted</div>
             </div>
           </div>
 
-          <div style="display: flex; gap: 6px;">
+          <div style="display: flex; gap: 6px; align-items: center;">
+            <button type="button" class="btn btn-secondary btn-small" onclick="window.app.toggleSlowChat()" aria-pressed="${slow}">
+              ${slow ? 'Slow mode on' : 'Slow mode'}
+            </button>
             <button type="button" class="icon-btn" style="width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;" onclick="window.app.openSharePlanModal()" title="Share Date Plan with Trusted Contact" aria-label="Share Date Plan">
               <img src="icons/share.svg" width="16" height="16" alt="" style="display: block; filter: brightness(0) invert(0.85);" />
             </button>
@@ -2068,6 +2134,11 @@ class ChiavabileApp {
             </div>
             <span class="fine">Only a coarse neighbourhood grid is published.</span>
           </div>
+          <div class="form-group">
+            <label class="form-label" for="profQuiet">Quiet hours</label>
+            <input class="form-input" id="profQuiet" maxlength="20" value="${esc(p.quiet)}" placeholder="18-22" />
+            <span class="fine">Shown as "usually answers 18-22". Leave blank to hide.</span>
+          </div>
           <div class="form-row">
             <div class="form-group"><label class="form-label" for="profAgeMin">Match age from</label><input class="form-input" id="profAgeMin" type="number" min="18" max="99" value="${p.ageMin}" /></div>
             <div class="form-group"><label class="form-label" for="profAgeMax">to</label><input class="form-input" id="profAgeMax" type="number" min="18" max="99" value="${p.ageMax}" /></div>
@@ -2224,6 +2295,7 @@ class ChiavabileApp {
     this.myProfile.practiceMind = value("profPracticeMind").trim();
     this.myProfile.practiceService = value("profPracticeService").trim();
     this.myProfile.practiceNext = value("profPracticeNext").trim();
+    this.myProfile.quiet = value("profQuiet").trim();
     this.myProfile.locationLabel = value("profLocation").trim();
     this.myProfile.paused = Boolean(document.getElementById("profPaused")?.checked);
     this.myProfile.prompts = [0, 1].map((idx) => ({
@@ -2247,6 +2319,7 @@ class ChiavabileApp {
       practiceMind: value('profPracticeMind'),
       practiceService: value('profPracticeService'),
       practiceNext: value('profPracticeNext'),
+      quiet: value('profQuiet'),
       intent: this.myProfile.intent,
       paused: Boolean(document.getElementById('profPaused')?.checked),
       prompts: [0, 1].map((idx) => ({

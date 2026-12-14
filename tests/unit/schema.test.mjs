@@ -70,6 +70,14 @@ test("practice is optional for publishing", () => {
   assert.deepEqual(validateProfile(p), []);
 });
 
+test("quiet hours are trimmed and optional", () => {
+  assert.equal(normalizeProfile({ quiet: "  18-22  " }).quiet, "18-22");
+  assert.equal(normalizeProfile({ quiet: "x".repeat(40) }).quiet.length, 20);
+  assert.equal(defaultProfile().quiet, "");
+  const p = { ...defaultProfile("Roma", "sr2y"), name: "A", bio: "x".repeat(120), photos: ["https://a/b.jpg", "https://a/c.jpg", "https://a/d.jpg"], prompts: [{ q: "A", a: "B" }, { q: "C", a: "D" }], lookingFor: ["Chat"] };
+  assert.deepEqual(validateProfile(p), []);
+});
+
 test("deed ideas cover the four themes and fit the field", () => {
   const themes = new Set(DEED_IDEAS.map((idea) => idea.theme));
   assert.deepEqual([...themes].sort(), ["debt", "peace", "records", "wages"]);

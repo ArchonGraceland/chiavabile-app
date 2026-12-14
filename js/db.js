@@ -205,7 +205,8 @@ const OpenDateDB = {
     const db = await this.init();
     if (!db) {
       try {
-        const existing = JSON.parse(localStorage.getItem('od_likes') || '[]');
+        const existing = JSON.parse(localStorage.getItem('od_likes') || '[]')
+          .filter((item) => item.id !== likeItem.id);
         existing.push(likeItem);
         localStorage.setItem('od_likes', JSON.stringify(existing));
       } catch (e) {}

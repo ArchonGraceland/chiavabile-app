@@ -127,6 +127,7 @@ export function defaultProfile(locationLabel = "", geohash = "") {
     practiceMind: "",
     practiceService: "",
     practiceNext: "",
+    quiet: "",
     bio: "",
     prompts: [],
     photos: [],
@@ -223,6 +224,7 @@ export function normalizeProfile(raw) {
     profile[key] = String(profile[key] || "").trim().slice(0, PRACTICE_LIMIT);
   }
   if (!INTENT_LABELS[profile.intent]) profile.intent = "";
+  profile.quiet = String(profile.quiet || "").trim().slice(0, 20);
   profile.photos = (Array.isArray(src.photos) ? src.photos : []).filter((url) => typeof url === "string").slice(0, MAX_PHOTOS);
   profile.photoMeta = (Array.isArray(src.photoMeta) ? src.photoMeta : [])
     .filter((meta) => meta && typeof meta === "object")
