@@ -373,6 +373,10 @@ white-label conversations.
   Values are `training`, `fwb`, `wingman`.
 - 2026-12-14: settings moved to the bottom of Me and the Settings tab dropped.
   There are five tabs now, and `#/settings` still routes to Me.
+- 2026-12-14: HIV status is two choices, Negative on PrEP and Positive,
+  untransmittable, replacing Negative, Positive undetectable, Positive and
+  Unknown. Old values still render as stored. Seeds now say Negative on PrEP
+  and On PrEP.
 - 2026-12-14: "Not ready" stays silent to the sender; the like moves to Later
   with no notice, so a soft pass never reads as a rejection.
 - 2026-12-14: prompts became "Ask me a question": free text with eight concrete

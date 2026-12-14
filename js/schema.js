@@ -47,7 +47,7 @@ export const ENDOWMENT = ["Small", "Average", "Large", "XL"];
 
 export const RELATIONSHIP = ["Single", "Open relationship", "Partnered", "Married", "Complicated"];
 
-export const HIV_STATUS = ["Negative", "Positive, undetectable", "Positive", "Unknown"];
+export const HIV_STATUS = ["Negative on PrEP", "Positive, untransmittable"];
 
 export const YES_NO = ["Yes", "No", "Sometimes"];
 
