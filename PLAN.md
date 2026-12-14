@@ -201,7 +201,7 @@ and the reverse procedure.
 | Reply pressure | `0215459` |
 | Deeds board | `899fa23` |
 | Scale replaces tribes | `f30a2cc` |
-| Ask-me-a-question prompts | pending |
+| Ask-me-a-question prompts | `4c9fb29` |
 
 Deployments are listed in Vercel; the most recent good build at the time of
 writing is `dpl_3kmvmx9fBtyvHyux4TdQUbXkZ5TX` (`2186c0f`).
