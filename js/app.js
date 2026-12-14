@@ -716,6 +716,7 @@ class ChiavabileApp {
 
   switchTab(tabKey) {
     this.debugMode = false;
+    if (tabKey === 'safety') tabKey = 'profile';
     const tabs = document.querySelectorAll('.tab-btn');
     tabs.forEach(b => {
       const isMatch = b.dataset.tab === tabKey;
@@ -905,9 +906,6 @@ class ChiavabileApp {
         break;
       case 'profile':
         this.renderProfileView();
-        break;
-      case 'safety':
-        this.renderSafetyView();
         break;
     }
   }
@@ -2813,6 +2811,7 @@ class ChiavabileApp {
       event.preventDefault();
       this.saveProfileFromForm();
     });
+    this.renderSafetyView();
   }
 
   syncFormDraft() {

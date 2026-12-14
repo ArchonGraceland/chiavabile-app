@@ -84,7 +84,6 @@
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="chats">Chats</button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="progress">Feed</button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="profile">Me</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="safety">Settings</button>
     </nav>
 
     <!-- Main View Switcher -->
@@ -118,17 +117,13 @@
         </div>
       </section>
 
-      <!-- TAB 5: MY PROFILE EDITOR -->
+      <!-- TAB 5: MY PROFILE EDITOR AND SETTINGS -->
       <section id="view-profile" class="tab-panel hidden">
         <div id="profileContainer">
           <!-- Populated by js/app.js -->
         </div>
-      </section>
-
-      <!-- TAB 6: ACCOUNT & SAFETY -->
-      <section id="view-safety" class="tab-panel hidden">
-        <div id="safetyContainer">
-          <!-- Populated by js/app.js -->
+        <div id="safetyContainer" class="settings-in-profile">
+          <!-- Settings, populated by js/app.js -->
         </div>
       </section>
 

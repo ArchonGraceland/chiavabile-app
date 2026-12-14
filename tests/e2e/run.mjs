@@ -144,7 +144,8 @@ async function main() {
 
   await check("local photo mode publishes a small thumbnail", async () => {
     const { context, page, errors } = await newUser("Local User");
-    await page.click("[data-tab=safety]");
+    await page.click("[data-tab=profile]");
+    await page.locator("#safetyContainer input[name=mediaMode]").first().waitFor({ timeout: 5000 });
     await page.check('input[name=mediaMode][value=local]');
     await page.waitForTimeout(800);
     assert.equal(await page.evaluate(async () => (await window.OpenDateDB.get("media_settings")).mode), "local");
@@ -169,7 +170,8 @@ async function main() {
 
   await check("own server upload works", async () => {
     const { context, page, errors } = await newUser("Own User");
-    await page.click("[data-tab=safety]");
+    await page.click("[data-tab=profile]");
+    await page.locator("#safetyContainer input[name=mediaMode]").first().waitFor({ timeout: 5000 });
     await page.check('input[name=mediaMode][value=own]');
     await page.fill("#ownServer", MEDIA);
     await page.locator("#ownServer").blur();
@@ -231,7 +233,8 @@ async function main() {
   });
 
   await check("an invite code is generated", async () => {
-    await right.page.click("[data-tab=safety]");
+    await right.page.click("[data-tab=profile]");
+    await right.page.locator("#createInvite").waitFor({ timeout: 5000 });
     await right.page.click("#createInvite");
     await right.page.waitForTimeout(500);
     assert.equal(await right.page.locator(".invite-code").count(), 1);
@@ -432,7 +435,7 @@ async function main() {
     await right.page.click("[data-tab=progress]");
     await right.page.waitForTimeout(600);
     const progress = await axe(right.page);
-    await right.page.click("[data-tab=safety]");
+    await right.page.click("[data-tab=profile]");
     await right.page.waitForTimeout(300);
     const settings = await axe(right.page);
     assert.deepEqual([...discover, ...progress, ...settings].filter((v) => /color-contrast|label|button-name|link-name/.test(v)), []);

@@ -189,8 +189,13 @@ textarea:focus-visible {
   background: var(--surface-subtle);
 }
 
-.badge-count {
-  background: var(--status-like-text);
+.settings-in-profile {
+  margin-top: 28px;
+  border-top: 1px solid var(--border-default);
+  padding-top: 8px;
+}
+
+.badge-count {  background: var(--status-like-text);
   color: var(--ink-inverted);
   font-size: 10.5px;
   font-weight: 700;
