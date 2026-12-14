@@ -1185,8 +1185,8 @@ class ChiavabileApp {
         ${(c.prompts || []).map((prompt) => `
           <div class="icebreaker-card" style="cursor: pointer;" onclick="window.app.openLikeModalForTarget(window.app.candidateQueue[0], 'Prompt: ${jsArg(prompt.q)}')">
             <div style="display: flex; justify-content: space-between; align-items: center;">
-              <div class="icebreaker-q">${esc(prompt.q)}</div>
-              <span style="font-size: 11px; color: var(--ink-secondary);">Tap to reply</span>
+              <div class="icebreaker-q"><span class="icebreaker-label">Ask about</span> ${esc(prompt.q)}</div>
+              <span style="font-size: 11px; color: var(--ink-secondary);">Tap to ask</span>
             </div>
             <div class="icebreaker-a">"${esc(prompt.a)}"</div>
           </div>
@@ -1563,8 +1563,11 @@ class ChiavabileApp {
     if (desc) {
       desc.textContent = targetItem === 'Profile'
         ? `Write one sentence to ${candidate.name}. A note is required now.`
-        : `Reply to ${candidate.name}'s ${targetItem} in one sentence.`;
+        : targetItem.startsWith('Prompt:')
+          ? `Ask ${candidate.name} a real question about it.`
+          : `Reply to ${candidate.name}'s ${targetItem} in one sentence.`;
     }
+    if (input) input.placeholder = targetItem.startsWith('Prompt:') ? 'What do you want to know?' : '';
     window.ChiavabileReputation?.likeBudget().then((budget) => {
       if (desc) desc.textContent += ` ${budget.left} likes left today.${budget.unanswered > 5 ? ' Answer two likes first.' : ''}`;
     });
@@ -2796,16 +2799,23 @@ class ChiavabileApp {
             <label class="form-label" for="profBio">Bio <span id="bioCount" class="mono">${p.bio.length}/500</span></label>
             <textarea class="form-textarea" id="profBio" rows="4" maxlength="500" placeholder="A few honest sentences.">${esc(p.bio)}</textarea>
           </div>
+        </section>
+
+        <section class="form-block">
+          <h3>Ask me a question</h3>
+          <p class="fine">Two questions a reader can ask, each pointing at something in this profile. Specific beats clever; tap an idea, then make it yours.</p>
           ${[0, 1].map((idx) => {
             const prompt = p.prompts[idx] || { q: '', a: '' };
             return `
               <div class="prompt-edit">
-                <select class="form-select" id="promptQ_${idx}" aria-label="Prompt ${idx + 1}">
-                  <option value="">Add a prompt</option>
-                  ${['A perfect Sunday', 'The way to my heart', 'Ask me about', 'My type', 'First date idea', 'On a free evening']
-                    .map((q) => `<option ${q === prompt.q ? 'selected' : ''}>${q}</option>`).join('')}
-                </select>
-                <input class="form-input" id="promptA_${idx}" maxlength="200" value="${esc(prompt.a)}" placeholder="Your answer" />
+                <label class="form-label" for="promptQ_${idx}">Question ${idx + 1}</label>
+                <input class="form-input" id="promptQ_${idx}" maxlength="${Schema.PROMPT_Q_LIMIT}" value="${esc(prompt.q)}" placeholder="The tattoo on my arm" />
+                <div class="prompt-ideas">
+                  ${Schema.PROMPT_IDEAS.map((idea) => `
+                    <button type="button" class="prompt-idea" data-prompt-idea="${esc(idea)}" data-slot="${idx}">${esc(idea)}</button>
+                  `).join('')}
+                </div>
+                <input class="form-input" id="promptA_${idx}" maxlength="200" value="${esc(prompt.a)}" placeholder="Your answer, in one line" />
               </div>`;
           }).join('')}
         </section>
@@ -2855,6 +2865,16 @@ class ChiavabileApp {
         this.myProfile.selfAnswers = this.myProfile.selfAnswers || [];
         this.myProfile.selfAnswers[index] = Number(button.dataset.value);
         this.renderProfileView();
+      });
+    });
+
+    container.querySelectorAll('[data-prompt-idea]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const field = document.getElementById(`promptQ_${button.dataset.slot}`);
+        if (field) {
+          field.value = button.dataset.promptIdea;
+          field.focus();
+        }
       });
     });
 

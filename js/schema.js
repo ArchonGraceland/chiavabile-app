@@ -66,6 +66,23 @@ export const INTENT_LABELS = Object.fromEntries(INTENT.map((item) => [item.value
 
 export const PRACTICE_LIMIT = 80;
 
+/**
+ * Question starters that point at something visible in a profile rather than
+ * at a category. The owner overwrites them with anything more specific.
+ */
+export const PROMPT_IDEAS = [
+  "The tattoo on my arm",
+  "The kitchen in the last photo",
+  "Why I moved here",
+  "The record I play too often",
+  "My grandmother's chair",
+  "Saturdays at the river",
+  "The worst haircut I ever had",
+  "What is in the blue tin",
+];
+
+export const PROMPT_Q_LIMIT = 80;
+
 /** Concrete group deeds. Themes stay implicit; the lead word is the only label. */
 export const DEED_IDEAS = [
   { theme: "peace", text: "Sorting donations for a resettlement centre" },
@@ -319,7 +336,7 @@ export function normalizeProfile(raw) {
   profile.prompts = (Array.isArray(src.prompts) ? src.prompts : [])
     .filter((prompt) => prompt && typeof prompt === "object" && typeof prompt.a === "string")
     .slice(0, 2)
-    .map((prompt) => ({ q: String(prompt.q || "").slice(0, 120), a: prompt.a.slice(0, 200) }));
+    .map((prompt) => ({ q: String(prompt.q || "").trim().slice(0, PROMPT_Q_LIMIT), a: prompt.a.slice(0, 200) }));
   return profile;
 }
 
@@ -339,6 +356,7 @@ window.ChiavabileSchema = {
   PROFILE_VERSION, PUBLISH_BUDGET, MAX_PHOTOS, MAX_LOCAL_PHOTOS,
   LOOKING_FOR, BODY_TYPES, POSITIONS, ENDOWMENT, RELATIONSHIP, HIV_STATUS,
   YES_NO, PREP, TESTED, LANGUAGES, INTENT, INTENT_LABELS, PRACTICE_LIMIT, DEED_IDEAS,
+  PROMPT_IDEAS, PROMPT_Q_LIMIT,
   SELF_AXES, SELF_BANDS, SELF_ITEMS, selfBand, selfScores,
   defaultProfile, isLocalPhoto, profileBytes, trimForPublish,
   compactProfileForLike, normalizeProfile, validateProfile,

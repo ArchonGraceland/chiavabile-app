@@ -68,10 +68,10 @@ async function newUser(name, opts = {}) {
   }
   await page.fill("#profName", name);
   await page.fill("#profBio", `${name} test profile. `.repeat(8));
-  await page.selectOption("#promptQ_0", "A perfect Sunday");
-  await page.fill("#promptA_0", "Late lunch and a long walk.");
-  await page.selectOption("#promptQ_1", "My type");
-  await page.fill("#promptA_1", "Curious, kind, a little messy.");
+  await page.locator('[data-prompt-idea][data-slot="0"]').first().click();
+  await page.fill("#promptA_0", "Late lunch, a long walk, no phone.");
+  await page.fill("#promptQ_1", "The worst haircut I ever had");
+  await page.fill("#promptA_1", "Regretted it for a month; the hat phase was short.");
   await page.click('[data-multi="lookingFor"][data-value="Chat"]');
   if (opts.practiceService) await page.fill("#profPracticeService", opts.practiceService);
   if (opts.practiceNext) await page.fill("#profPracticeNext", opts.practiceNext);
@@ -254,6 +254,8 @@ async function main() {
     assert.match(await right.page.locator(".practice-text").first().innerText(), /river sweep/i);
     assert.match(await right.page.locator(".intent-chip").innerText(), /deed together/i);
     assert.match(await right.page.locator(".practice-next").innerText(), /9am/);
+    assert.match(await right.page.locator(".icebreaker-label").first().innerText(), /Ask about/i);
+    assert.match(await right.page.locator("#discoverContainer").innerText(), /worst haircut/i);
     await right.page.click(".filter-trigger-btn");
     await right.page.click('.filter-chip[data-filter="intent"][data-value="service"]');
     await right.page.click('button:has-text("Apply Filters")');

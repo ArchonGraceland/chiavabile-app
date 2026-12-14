@@ -936,6 +936,11 @@ textarea:focus-visible {
   color: var(--ink-secondary);
 }
 
+.icebreaker-label {
+  color: var(--terracotta-ink);
+  margin-right: 4px;
+}
+
 .icebreaker-a {
   font-size: 14px;
   font-style: italic;
@@ -1735,6 +1740,9 @@ h1,h2,h3{font-family:var(--font-display);font-weight:500;letter-spacing:-.01em}
 .photo-slot-plus{font-size:24px;color:var(--ink-secondary);line-height:1}
 .photo-slot-label{font-family:var(--font-mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-secondary)}
 .prompt-edit{display:flex;flex-direction:column;gap:6px}
+.prompt-ideas{display:flex;flex-wrap:wrap;gap:4px}
+.prompt-idea{padding:3px 7px;border:1px dashed var(--border-default);border-radius:var(--radius-tag);background:transparent;color:var(--ink-secondary);font:inherit;font-size:11px;text-align:left;cursor:pointer}
+.prompt-idea:hover{border-color:var(--border-focus);color:var(--ink-primary)}
 .form-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .btn-small{font-size:11px;min-height:36px;padding:0 12px}
 .check-row{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-secondary);cursor:pointer}

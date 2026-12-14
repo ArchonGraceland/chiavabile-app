@@ -51,10 +51,263 @@ const PEOPLE = [
   { slug: "20", self: [4, 3, 4, 3], name: "Malik", age: 36, city: "Staten Island", gh: "dr5r", body: "Muscular", position: "Versatile", height: 185, looking: ["Fun now", "Chat"], bio: "Harlem. Palestra, soul, domeniche sul divano. Niente giri di parole." },
   { slug: "21", self: [4, 2, 2, 4], name: "Theo", age: 25, city: "Manhattan", gh: "dr5r", body: "Slim", position: "Bottom", height: 171, looking: ["Chat", "Dates", "Friends"], bio: "Bleached hair, pessimo senso dell'orientamento. Ti faccio ridere." },
   { slug: "22", self: [2, 5, 4, 3], name: "Frank", age: 49, city: "Brooklyn", gh: "dr5r", body: "Average", position: "Vers top", height: 178, looking: ["Dates"], bio: "Insegnante, parco, libri usati. Cerco calma e complicità." },
-  { slug: "23", self: [4, 4, 3, 5], name: "Ray", age: 52, city: "Queens", gh: "dr5r", body: "Bear", position: "Vers top", height: 183, job: "Bar owner", looking: ["Chat", "Dates", "Fun now"], interests: ["Barbecue", "Woodworking", "Bears", "Cigar nights", "Sunday roasts", "Live music", "Dive bars", "Dogs"], photos: ["23.jpg", "23b.jpg"], verified: true, vouched: 3, metCount: 2, replyRate: 92, prompts: [{ q: "A perfect Sunday", a: "Slow smoker, cold beer, the game on, and someone worth talking to." }, { q: "You should message me if", a: "You like beards, brisket, and a man who fixes things." }], bio: "Brooklyn born, bar on Fifth. Shaved head, full beard, serious Sunday gravy. I want a man who can hold a conversation and a stare." },
-  { slug: "24", self: [3, 4, 5, 4], name: "Michael", age: 49, city: "Bronx", gh: "dr5r", body: "Muscular", position: "Versatile", height: 180, job: "Bookbinder", looking: ["Chat", "Dates", "Long-term"], interests: ["Books", "Gym", "Vinyl", "Coffee", "Museums", "Hiking", "Dogs", "Cooking"], photos: ["24.jpg", "24b.jpg"], verified: true, vouched: 4, metCount: 1, replyRate: 88, prompts: [{ q: "A perfect Sunday", a: "Long walk, a used-book stall, lunch that runs into the evening." }, { q: "The way to my heart", a: "Bring me a paperback you loved and tell me why." }], bio: "Bookbinder in the East Village, gym before work, bookshops after. Hairy chest, soft spot for old paperbacks and long dinners. Say something with a little thought in it." },
-  { slug: "25", self: [5, 4, 3, 5], name: "Rico", age: 47, city: "Staten Island", gh: "dr5r", body: "Stocky", position: "Top", height: 180, job: "Chef", looking: ["Chat", "Dates", "Fun now"], interests: ["Cooking", "Salsa", "Baseball", "Beach days", "Cigars", "Family", "Motown", "Travel"], photos: ["25.jpg", "25b.jpg"], verified: true, vouched: 3, metCount: 3, replyRate: 90, prompts: [{ q: "A perfect Sunday", a: "Market in the morning, sauce on by noon, family around the table." }, { q: "You should message me if", a: "You can laugh at yourself and eat with your hands." }], bio: "Chef in Astoria, moustache since forever. I cook for a crowd, dance salsa badly, and take the Mets seriously. Feed me a good line and I'll feed you dinner." },
+  { slug: "23", self: [4, 4, 3, 5], name: "Ray", age: 52, city: "Queens", gh: "dr5r", body: "Bear", position: "Vers top", height: 183, job: "Bar owner", looking: ["Chat", "Dates", "Fun now"], interests: ["Barbecue", "Woodworking", "Bears", "Cigar nights", "Sunday roasts", "Live music", "Dive bars", "Dogs"], photos: ["23.jpg", "23b.jpg"], verified: true, vouched: 3, metCount: 2, replyRate: 92, bio: "Brooklyn born, bar on Fifth. Shaved head, full beard, serious Sunday gravy. I want a man who can hold a conversation and a stare." },
+  { slug: "24", self: [3, 4, 5, 4], name: "Michael", age: 49, city: "Bronx", gh: "dr5r", body: "Muscular", position: "Versatile", height: 180, job: "Bookbinder", looking: ["Chat", "Dates", "Long-term"], interests: ["Books", "Gym", "Vinyl", "Coffee", "Museums", "Hiking", "Dogs", "Cooking"], photos: ["24.jpg", "24b.jpg"], verified: true, vouched: 4, metCount: 1, replyRate: 88, bio: "Bookbinder in the East Village, gym before work, bookshops after. Hairy chest, soft spot for old paperbacks and long dinners. Say something with a little thought in it." },
+  { slug: "25", self: [5, 4, 3, 5], name: "Rico", age: 47, city: "Staten Island", gh: "dr5r", body: "Stocky", position: "Top", height: 180, job: "Chef", looking: ["Chat", "Dates", "Fun now"], interests: ["Cooking", "Salsa", "Baseball", "Beach days", "Cigars", "Family", "Motown", "Travel"], photos: ["25.jpg", "25b.jpg"], verified: true, vouched: 3, metCount: 3, replyRate: 90, bio: "Chef in Astoria, moustache since forever. I cook for a crowd, dance salsa badly, and take the Mets seriously. Feed me a good line and I'll feed you dinner." },
 ];
+
+const PROMPT_PAIRS = {
+  "01": [
+    [
+      "The sketchbook in my bag",
+      "Half-finished facades, one good stairwell, a bus shelter that never got built."
+    ],
+    [
+      "Why the hands matter",
+      "A building is drawn with them; they should look like it."
+    ]
+  ],
+  "02": [
+    [
+      "The coffee order",
+      "Too specific, too many steps, and I defend it."
+    ],
+    [
+      "The last case I argued with",
+      "A landlord, a deposit, and a very patient tutor."
+    ]
+  ],
+  "03": [
+    [
+      "The Sunday sauce",
+      "Six hours, one pot, the good tomatoes."
+    ],
+    [
+      "What I actually teach",
+      "Economics to sixteen-year-olds who would rather be outside."
+    ]
+  ],
+  "04": [
+    [
+      "The 7am playlist",
+      "The same four tracks since February. It works."
+    ],
+    [
+      "What my last PR was",
+      "Bench, 110, and I am not modest about it."
+    ]
+  ],
+  "05": [
+    [
+      "The thing I am building at 1am",
+      "A tiny app that reads the news to me badly."
+    ],
+    [
+      "The last book I finished",
+      "A doorstop on urbanism; say the word and you can borrow it."
+    ]
+  ],
+  "06": [
+    [
+      "The chair I rescued",
+      "Wegner knock-off, left in the rain, sanded twice."
+    ],
+    [
+      "Aperitivo, and then?",
+      "Then we see. That is the whole plan."
+    ]
+  ],
+  "07": [
+    [
+      "The camera I will never sell",
+      "A dented 35mm from a market in Athens."
+    ],
+    [
+      "The best thing found at a stall",
+      "A brass lamp, eight euros, still warm from the sun."
+    ]
+  ],
+  "08": [
+    [
+      "The record with the worn sleeve",
+      "Blue Note, played to death, a gift from a man who died."
+    ],
+    [
+      "The book I put aside for you",
+      "You will have to come in and ask which."
+    ]
+  ],
+  "09": [
+    [
+      "What I cook for six",
+      "Ragù, enough for eight, because six people eat like eight."
+    ],
+    [
+      "The route along the river",
+      "Ten kilometres, flat, at dusk."
+    ]
+  ],
+  "10": [
+    [
+      "The street I always take visitors to",
+      "Not in the guidebook, and not on the way home either."
+    ],
+    [
+      "Florence, honestly",
+      "Crowded, beautiful, mine. Ask me when it stopped being a postcard."
+    ]
+  ],
+  "11": [
+    [
+      "The dish I make when I miss the sea",
+      "Octopus, potatoes, too much lemon."
+    ],
+    [
+      "What my kitchen sounds like",
+      "Pots, a radio, and me shouting at both."
+    ]
+  ],
+  "12": [
+    [
+      "The song that starts the night",
+      "Old house, loud, embarrassingly cheerful."
+    ],
+    [
+      "Coffee at the bar, why",
+      "Standing, one minute, before the shift."
+    ]
+  ],
+  "13": [
+    [
+      "The climb I keep going back to",
+      "Seven percent, switchbacks, a bench at the top."
+    ],
+    [
+      "What the bike is for",
+      "Everything the subway cannot do."
+    ]
+  ],
+  "14": [
+    [
+      "Sunday lunch, unfiltered",
+      "Four generations, two arguments, one table."
+    ],
+    [
+      "The swimming spot",
+      "Tell you when I trust you with it."
+    ]
+  ],
+  "15": [
+    [
+      "The bottle I am saving",
+      "A Barolo from the year my mother was born."
+    ],
+    [
+      "A Sunday with nothing planned",
+      "Market, a long lunch, a nap with the paper on my chest."
+    ]
+  ],
+  "16": [
+    [
+      "The set I would play at 4am",
+      "Dubby, strange, one mistake I keep because it works."
+    ],
+    [
+      "The synth in the corner",
+      "Juno, mine since 2019, a loan I never returned."
+    ]
+  ],
+  "17": [
+    [
+      "The bridge I cross at dawn",
+      "Cold hands, empty lanes, the city to myself."
+    ],
+    [
+      "What is in the saddlebag",
+      "A spare tube, a banana, a deck of cards."
+    ]
+  ],
+  "18": [
+    [
+      "The song stuck in my head",
+      "Today, a bolero. Yesterday, worse."
+    ],
+    [
+      "What I cook at 1am",
+      "Rice, an egg, hot sauce, no shame."
+    ]
+  ],
+  "19": [
+    [
+      "The diner order",
+      "Two eggs, rye, coffee, at a counter that has seen it all."
+    ],
+    [
+      "What editing teaches you",
+      "Everyone says too much. Say the true thing first."
+    ]
+  ],
+  "20": [
+    [
+      "The record my father wore out",
+      "Marvin, What's Going On, the grooves going grey."
+    ],
+    [
+      "The gym at six",
+      "Nobody there, nobody talking, perfect."
+    ]
+  ],
+  "21": [
+    [
+      "The wrong train I ended up on",
+      "Coastal, three hours, and I still think about the town."
+    ],
+    [
+      "The hair, currently",
+      "Bleached, honest, a decision I renew monthly."
+    ]
+  ],
+  "22": [
+    [
+      "The book I would hand you",
+      "A used copy of something with a dog-ear I agree with."
+    ],
+    [
+      "The bench in the park",
+      "Same one, every morning, before the classrooms."
+    ]
+  ],
+  "23": [
+    [
+      "The brisket, twelve hours",
+      "Post oak, a crutch, and no foil until hour nine."
+    ],
+    [
+      "The bar after closing",
+      "Chairs up, one glass, the only quiet hour."
+    ]
+  ],
+  "24": [
+    [
+      "The book I rebound for myself",
+      "Kenpei, red leather, title stamped in silver."
+    ],
+    [
+      "The paper in the drawer",
+      "Handmade, deckled, a gift I have not earned yet."
+    ]
+  ],
+  "25": [
+    [
+      "The salsa move I cannot do",
+      "The one where the count flips and the whole room laughs."
+    ],
+    [
+      "The Mets, this season",
+      "Do not ask. Yes, ask."
+    ]
+  ]
+};
 
 async function loadKeys() {
   try {
@@ -189,7 +442,7 @@ for (const person of (DEEDS_ONLY ? [] : PEOPLE)) {
     jobTitle: person.job || "",
     interests: person.interests || [],
     bio: person.bio,
-    prompts: person.prompts || [{ q: "A perfect Sunday", a: "Late lunch, a long walk, no phone." }],
+    prompts: (PROMPT_PAIRS[person.slug] || []).map(([q, a]) => ({ q, a })),
     photos: urls,
     photoMeta: metas,
     verifiedSelfie: person.verified !== false,
@@ -226,10 +479,8 @@ for (const person of (DEEDS_ONLY ? [] : PEOPLE)) {
   await new Promise((r) => setTimeout(r, 400));
 }
 
-/**
- * Two example deeds make an empty board legible. They carry the seed tag so
- * every region sees them, and they are re-dated on each run.
- */
+
+
 const DEEDS = [
   {
     host: "23", slug: "bottle-run", rsvp: "25", dayOffset: 1, hour: 11, theme: "wages",

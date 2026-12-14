@@ -53,8 +53,9 @@ result. A host needs a verification or two vouches and may hold two open deeds
 until he has finished one. Deeds hide three hours after the start, the host
 records what got finished, and the last record sits on his card. Profiles carry MSM-specific fields: position, build,
 looking-for, HIV/PrEP/testing, languages, a practice card (body, mind, service,
-a next step, and the kind of meeting wanted), and the scale: sixteen
-self-ratings over rizz, vibe, drip and scene. Primary surfaces are Discover, Likes, Chats, Me and
+a next step, and the kind of meeting wanted), the scale (sixteen self-ratings
+over rizz, vibe, drip and scene), and two questions a reader can ask about
+something visible in the profile. Primary surfaces are Discover, Likes, Chats, Me and
 Settings.
 
 Service lines name a real group deed with a result and a date, such as a river
@@ -200,6 +201,7 @@ and the reverse procedure.
 | Reply pressure | `0215459` |
 | Deeds board | `899fa23` |
 | Scale replaces tribes | `f30a2cc` |
+| Ask-me-a-question prompts | pending |
 
 Deployments are listed in Vercel; the most recent good build at the time of
 writing is `dpl_3kmvmx9fBtyvHyux4TdQUbXkZ5TX` (`2186c0f`).
@@ -350,6 +352,9 @@ white-label conversations.
   three hours after its start. Sponsorship moves to a new kind `30087`.
 - 2026-12-14: "Not ready" stays silent to the sender; the like moves to Later
   with no notice, so a soft pass never reads as a rejection.
+- 2026-12-14: prompts became "Ask me a question": free text with eight concrete
+  starters, each pointing at visible profile material, so a like can carry a
+  real question instead of "hey".
 - 2026-12-14: tribes dropped for the scale. Sixteen self-ratings map to rizz
   (openness and extraversion), vibe (warmth and steadiness), drip
   (conscientiousness) and scene (types, new places, effort over polish).
