@@ -364,6 +364,10 @@ white-label conversations.
 - 2026-12-14: feed rules. NIP-68 kind 20, Blossom for bytes, three images, one
   post a day, positive NIP-25 reactions only, no replies in v1. Posting needs a
   camera verification. Copy says mutual support, not marketing.
+- 2026-12-14: the service directions were too specific at four: peace, wages,
+  debt, records. They are now three, peace, flourishing and transparency, with
+  six labelled text-project samples (Holy Land summary, subway audit, AI budget
+  read) that the man can overwrite. Group events to join come later.
 - 2026-12-14: "Not ready" stays silent to the sender; the like moves to Later
   with no notice, so a soft pass never reads as a rejection.
 - 2026-12-14: prompts became "Ask me a question": free text with eight concrete
