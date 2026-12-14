@@ -370,6 +370,80 @@ textarea:focus-visible {
 }
 
 /* Profile Details List (Basic info & lifestyle) */
+.practice-block {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-default);
+  border-left: 3px solid var(--ink-primary);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.practice-row {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  width: 100%;
+  padding: 9px 11px;
+  background: var(--surface-input);
+  border: none;
+  border-bottom: 1px solid var(--border-default);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.practice-row:last-child {
+  border-bottom: none;
+}
+
+.practice-row:hover {
+  background: var(--surface-card);
+}
+
+.practice-label {
+  flex-shrink: 0;
+  width: 52px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-secondary);
+}
+
+.practice-text {
+  font-size: 13.5px;
+  color: var(--ink-primary);
+}
+
+.practice-next {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.practice-next span {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-right: 6px;
+}
+
+.intent-chip {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border: 1px solid var(--border-default);
+  border-radius: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
 .profile-details-list {
   display: flex;
   flex-direction: column;

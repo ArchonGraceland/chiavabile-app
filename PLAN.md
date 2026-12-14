@@ -39,8 +39,15 @@ backup step.
 
 Free, open dating for men who like men, built so that effort rather than money
 does the filtering. Profiles carry MSM-specific fields: position, build,
-looking-for, HIV/PrEP/testing, tribes, languages. Primary surfaces are Discover,
-Likes, Chats, Me and Settings.
+looking-for, HIV/PrEP/testing, tribes, languages, and a practice card: body,
+mind, service, a next step, and the kind of meeting wanted (training partner,
+company, a deed together). Primary surfaces are Discover, Likes, Chats, Me and
+Settings.
+
+Service lines name a real group deed with a result and a date, such as a river
+sweep or a food-bank shift. The section stays concrete so the profile does not
+turn into a mutual-appraisal society. The card renders only filled fields and
+each row opens the like sheet with a practice reason.
 
 Positioning: privacy and ownership. Photos can stay local, go to public Blossom,
 or go to a server the man runs. Discovery works on coarse geohashes, so only a
@@ -280,7 +287,7 @@ discipline.
 
 **Phase 1, density.** Invite men in New York, watch reply rates, tune the deck,
 decide whether to delete the stale e2e accounts, remove the last OpenDate copy,
-ship Web Push.
+ship Web Push, fill practice cards on the seeds.
 
 **Phase 2, first revenue.** Hosting waitlist and ten hand-provisioned tenants,
 one sponsor pilot, verification badge. Ship the licence signer.
@@ -301,6 +308,9 @@ white-label conversations.
   itself and needs no gate on browsing.
 - 2026-12-14: apex and `www` moved from the v1 project to `chiavabile-app`;
   `www` keeps a 308. Old repos archived, old sites kept at `v1` and `old`.
+- 2026-12-14: practice card added (body, mind, service, next step, intent).
+  Service names a group deed rather than a virtue, and the deck filters on
+  intent.
 
 ## 14. Risks and compliance
 

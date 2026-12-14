@@ -1045,6 +1045,13 @@ class ChiavabileApp {
       return String(i).trim().toLowerCase() !== 'prefer not to say';
     });
 
+    const practiceRows = [
+      { label: 'Body', text: c.practiceBody },
+      { label: 'Mind', text: c.practiceMind },
+      { label: 'Service', text: c.practiceService },
+    ].filter((row) => row.text);
+    const intentLabel = Schema.INTENT_LABELS[c.intent] || '';
+
     this.cacheDiscoveryToken(c.pubkey);
 
     container.innerHTML = `
@@ -1053,7 +1060,7 @@ class ChiavabileApp {
         <div class="profile-card-header">
           <div>
             <div class="card-title">${safeName}, ${int(c.age, 18, 99, 30)}${active ? ' <span class="online-dot" title="Active this week"></span>' : ''}${c.testProfile ? ' <span class="pill-tag seed-badge">TEST</span>' : ''}</div>
-            <div class="card-subtitle">${esc(c.locationLabel || this.locationLabel)}</div>
+            <div class="card-subtitle">${esc(c.locationLabel || this.locationLabel)}${intentLabel ? ` <span class="intent-chip">${esc(intentLabel)}</span>` : ''}</div>
           </div>
           <div style="display: flex; align-items: center; gap: 8px;">
             ${c.verifiedSelfie ? `<span class="verified-badge">Live Verified</span>` : ''}
@@ -1087,6 +1094,18 @@ class ChiavabileApp {
             </div>
           `}
         </div>
+
+        ${practiceRows.length > 0 ? `
+          <div class="practice-block">
+            ${practiceRows.map((row) => `
+              <button type="button" class="practice-row" onclick="window.app.openLikeModalForTarget(window.app.candidateQueue[0], 'Practice: ${jsArg(row.text)}')">
+                <span class="practice-label">${row.label}</span>
+                <span class="practice-text">${esc(row.text)}</span>
+              </button>
+            `).join('')}
+          </div>
+          ${c.practiceNext ? `<div class="practice-next"><span>Next step</span> ${esc(c.practiceNext)}</div>` : ''}
+        ` : ''}
 
         ${details.length > 0 ? `
           <div class="profile-details-list">
@@ -1290,6 +1309,7 @@ class ChiavabileApp {
       ageMin: 18,
       ageMax: 99,
       cells: 9,
+      intent: [],
       lookingFor: [],
       position: [],
       bodyType: [],
@@ -1307,6 +1327,7 @@ class ChiavabileApp {
     let count = 0;
     if (f.ageMin > 18 || f.ageMax < 99) count++;
     if (f.cells === 1) count++;
+    if (f.intent?.length) count++;
     if (f.lookingFor?.length) count++;
     if (f.position?.length) count++;
     if (f.bodyType?.length) count++;
@@ -1336,6 +1357,7 @@ class ChiavabileApp {
     if (age < (f.ageMin || 18) || age > (f.ageMax || 99)) return false;
     if (f.verifiedOnly && !c.verifiedSelfie) return false;
     if (f.activeOnly && (!c.updated_at || Date.now() / 1000 - c.updated_at > 7 * 86400)) return false;
+    if (f.intent?.length && !f.intent.includes(c.intent)) return false;
     if (f.lookingFor?.length && !(c.lookingFor || []).some((item) => f.lookingFor.includes(item))) return false;
     if (f.position?.length && !f.position.includes(c.position)) return false;
     if (f.bodyType?.length && !f.bodyType.includes(c.bodyType)) return false;
@@ -1393,6 +1415,14 @@ class ChiavabileApp {
         <div class="filter-chips-grid">
           <button type="button" class="filter-chip ${f.cells !== 1 ? 'selected' : ''}" data-filter="cells" data-value="9">This grid and neighbours</button>
           <button type="button" class="filter-chip ${f.cells === 1 ? 'selected' : ''}" data-filter="cells" data-value="1">This grid only</button>
+        </div>
+      </div>
+      <div class="filter-section">
+        <div class="filter-section-title">Kind of meeting</div>
+        <div class="filter-chips-grid">
+          ${Schema.INTENT.map((item) => `
+            <button type="button" class="filter-chip ${(f.intent || []).includes(item.value) ? 'selected' : ''}" data-filter="intent" data-value="${item.value}">${esc(item.label)}</button>
+          `).join('')}
         </div>
       </div>
       <div class="filter-section">
@@ -2058,6 +2088,36 @@ class ChiavabileApp {
         </section>
 
         <section class="form-block">
+          <h3>Practice</h3>
+          <p class="fine">What you are doing now. Concrete beats impressive.</p>
+          <div class="form-group">
+            <label class="form-label" for="profPracticeBody">Body</label>
+            <input class="form-input" id="profPracticeBody" maxlength="80" value="${esc(p.practiceBody)}" placeholder="Bench twice a week, aiming for 100 kg" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="profPracticeMind">Mind</label>
+            <input class="form-input" id="profPracticeMind" maxlength="80" value="${esc(p.practiceMind)}" placeholder="Italian, twenty minutes a day" />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="profPracticeService">Service</label>
+            <input class="form-input" id="profPracticeService" maxlength="80" value="${esc(p.practiceService)}" placeholder="Saturday river sweep with Riverkeeper" />
+            <span class="fine">A real group deed: two hours, one result, someone who asked for it.</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="profPracticeNext">Next step</label>
+            <input class="form-input" id="profPracticeNext" maxlength="80" value="${esc(p.practiceNext)}" placeholder="Book the Saturday slot" />
+          </div>
+          <div class="form-group">
+            <span class="form-label">Kind of meeting</span>
+            <div class="chips">
+              ${Schema.INTENT.map((item) => `
+                <button type="button" class="chip ${item.value === p.intent ? 'selected' : ''}" data-single="intent" data-value="${item.value}">${esc(item.label)}</button>
+              `).join('')}
+            </div>
+          </div>
+        </section>
+
+        <section class="form-block">
           <h3>Sexual health</h3>
           <div class="form-group"><span class="form-label">HIV status</span><div class="chips">${chip('hivStatus', 'hivStatus', Schema.HIV_STATUS)}</div></div>
           <div class="form-group"><span class="form-label">Last tested</span><div class="chips">${chip('tested', 'tested', Schema.TESTED)}</div></div>
@@ -2149,6 +2209,10 @@ class ChiavabileApp {
     this.myProfile.heightCm = int(value("profHeight"), 0, 220, 0);
     this.myProfile.jobTitle = value("profJob").trim();
     this.myProfile.bio = value("profBio");
+    this.myProfile.practiceBody = value("profPracticeBody").trim();
+    this.myProfile.practiceMind = value("profPracticeMind").trim();
+    this.myProfile.practiceService = value("profPracticeService").trim();
+    this.myProfile.practiceNext = value("profPracticeNext").trim();
     this.myProfile.locationLabel = value("profLocation").trim();
     this.myProfile.paused = Boolean(document.getElementById("profPaused")?.checked);
     this.myProfile.prompts = [0, 1].map((idx) => ({
@@ -2168,6 +2232,11 @@ class ChiavabileApp {
       heightCm: int(value('profHeight'), 0, 220, 0),
       jobTitle: value('profJob'),
       bio: value('profBio'),
+      practiceBody: value('profPracticeBody'),
+      practiceMind: value('profPracticeMind'),
+      practiceService: value('profPracticeService'),
+      practiceNext: value('profPracticeNext'),
+      intent: this.myProfile.intent,
       paused: Boolean(document.getElementById('profPaused')?.checked),
       prompts: [0, 1].map((idx) => ({
         q: document.getElementById(`promptQ_${idx}`)?.value || "",

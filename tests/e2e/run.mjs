@@ -45,7 +45,7 @@ async function start() {
   }
 }
 
-async function newUser(name) {
+async function newUser(name, opts = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   const errors = [];
@@ -73,6 +73,9 @@ async function newUser(name) {
   await page.selectOption("#promptQ_1", "My type");
   await page.fill("#promptA_1", "Curious, kind, a little messy.");
   await page.click('[data-multi="lookingFor"][data-value="Chat"]');
+  if (opts.practiceService) await page.fill("#profPracticeService", opts.practiceService);
+  if (opts.practiceNext) await page.fill("#profPracticeNext", opts.practiceNext);
+  if (opts.intent) await page.click(`[data-single="intent"][data-value="${opts.intent}"]`);
   await page.click("form#profileForm button[type=submit]");
   await page.waitForTimeout(2500);
   await page.evaluate(async () => {
@@ -231,6 +234,29 @@ async function main() {
     await right.page.click("#createInvite");
     await right.page.waitForTimeout(500);
     assert.equal(await right.page.locator(".invite-code").count(), 1);
+  });
+
+  await check("practice card renders and filters by intent", async () => {
+    const { context, page } = await newUser("Practice User", {
+      practiceService: "Saturday river sweep with Riverkeeper",
+      practiceNext: "Book the 9am slot",
+      intent: "service",
+    });
+    const npub = await page.evaluate(() => window.app.identity.npub);
+    await right.page.goto(`${BASE}/#u=${npub}`);
+    await right.page.evaluate(() => window.app.handleHashRoute());
+    await right.page.locator(".practice-text").first().waitFor({ timeout: 12000 });
+    assert.match(await right.page.locator(".practice-text").first().innerText(), /river sweep/i);
+    assert.match(await right.page.locator(".intent-chip").innerText(), /deed together/i);
+    assert.match(await right.page.locator(".practice-next").innerText(), /9am/);
+    await right.page.click(".filter-trigger-btn");
+    await right.page.click('.filter-chip[data-filter="intent"][data-value="service"]');
+    await right.page.click('button:has-text("Apply Filters")');
+    await right.page.waitForTimeout(1200);
+    assert.match(await right.page.locator(".card-title").innerText(), /Practice User/i);
+    await right.page.evaluate(() => window.app.resetDiscoverFilters());
+    await right.page.waitForTimeout(500);
+    await context.close();
   });
 
   await check("like, match and encrypted chat", async () => {

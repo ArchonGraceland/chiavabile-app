@@ -48,3 +48,29 @@ test("compact likes carry one photo and no long bio", () => {
 test("local photo cap is three", () => {
   assert.equal(MAX_LOCAL_PHOTOS, 3);
 });
+
+test("practice lines are trimmed and capped", () => {
+  const p = normalizeProfile({ practiceBody: `  ${"x".repeat(120)}  `, practiceService: "River sweep" });
+  assert.equal(p.practiceBody.length, 80);
+  assert.equal(p.practiceBody, "x".repeat(80));
+  assert.equal(p.practiceService, "River sweep");
+  assert.equal(p.practiceMind, "");
+});
+
+test("intent keeps known values and drops junk", () => {
+  assert.equal(normalizeProfile({ intent: "service" }).intent, "service");
+  assert.equal(normalizeProfile({ intent: "virtue" }).intent, "");
+  assert.equal(defaultProfile().intent, "");
+});
+
+test("practice is optional for publishing", () => {
+  const p = { ...defaultProfile("Roma", "sr2y"), name: "A", bio: "x".repeat(120), photos: ["https://a/b.jpg", "https://a/c.jpg", "https://a/d.jpg"], prompts: [{ q: "A", a: "B" }, { q: "C", a: "D" }], lookingFor: ["Chat"] };
+  assert.deepEqual(validateProfile(p), []);
+  p.practiceBody = "Bench twice a week";
+  assert.deepEqual(validateProfile(p), []);
+});
+
+test("likes carry the practice lines", () => {
+  const p = { ...defaultProfile("Roma", "sr2y"), practiceService: "Saturday river sweep" };
+  assert.equal(compactProfileForLike(p).practiceService, "Saturday river sweep");
+});

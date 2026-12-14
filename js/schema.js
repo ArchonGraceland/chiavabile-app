@@ -55,6 +55,17 @@ export const TESTED = ["This month", "1-3 months ago", "3-6 months ago", "Over 6
 
 export const LANGUAGES = ["Italian", "English", "French", "Spanish", "German", "Portuguese", "Other"];
 
+/** What a man wants from a first meeting, in plain words. */
+export const INTENT = [
+  { value: "training", label: "Training partner" },
+  { value: "company", label: "Company" },
+  { value: "service", label: "A deed together" },
+];
+
+export const INTENT_LABELS = Object.fromEntries(INTENT.map((item) => [item.value, item.label]));
+
+export const PRACTICE_LIMIT = 80;
+
 export const TRIBES = [
   "Jock",
   "Bear",
@@ -99,6 +110,11 @@ export function defaultProfile(locationLabel = "", geohash = "") {
     alcohol: "Sometimes",
     jobTitle: "",
     interests: [],
+    intent: "",
+    practiceBody: "",
+    practiceMind: "",
+    practiceService: "",
+    practiceNext: "",
     bio: "",
     prompts: [],
     photos: [],
@@ -191,6 +207,10 @@ export function normalizeProfile(raw) {
 
   profile.v = PROFILE_VERSION;
   profile.age = Math.min(99, Math.max(18, Math.round(profile.age || 30)));
+  for (const key of ["practiceBody", "practiceMind", "practiceService", "practiceNext"]) {
+    profile[key] = String(profile[key] || "").trim().slice(0, PRACTICE_LIMIT);
+  }
+  if (!INTENT_LABELS[profile.intent]) profile.intent = "";
   profile.photos = (Array.isArray(src.photos) ? src.photos : []).filter((url) => typeof url === "string").slice(0, MAX_PHOTOS);
   profile.photoMeta = (Array.isArray(src.photoMeta) ? src.photoMeta : [])
     .filter((meta) => meta && typeof meta === "object")
@@ -225,7 +245,7 @@ export function validateProfile(profile) {
 window.ChiavabileSchema = {
   PROFILE_VERSION, PUBLISH_BUDGET, MAX_PHOTOS, MAX_LOCAL_PHOTOS,
   LOOKING_FOR, BODY_TYPES, POSITIONS, ENDOWMENT, RELATIONSHIP, HIV_STATUS,
-  YES_NO, PREP, TESTED, LANGUAGES, TRIBES,
+  YES_NO, PREP, TESTED, LANGUAGES, TRIBES, INTENT, INTENT_LABELS, PRACTICE_LIMIT,
   defaultProfile, isLocalPhoto, profileBytes, trimForPublish,
   compactProfileForLike, normalizeProfile, validateProfile,
 };
