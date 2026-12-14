@@ -3,6 +3,9 @@
  *
  *   node scripts/seed-profiles.mjs
  *
+ * Pass --deeds-only to re-date and republish the two example deeds without
+ * touching the profiles.
+ *
  * Keys are written to seed/keys.json so the profiles can be updated later.
  * Photos come from seed/photos/<slug>.jpg and are uploaded to the public
  * Blossom servers. Remove a slug from the list or delete its key to stop
@@ -110,10 +113,11 @@ async function publish(event) {
   return results.filter(Boolean).length;
 }
 
+const DEEDS_ONLY = process.argv.includes("--deeds-only");
 const keys = await loadKeys();
 const summary = [];
 
-for (const person of PEOPLE) {
+for (const person of (DEEDS_ONLY ? [] : PEOPLE)) {
   const secretKey = keys[person.slug] ? fromHex(keys[person.slug]) : NT.generateSecretKey();
   keys[person.slug] = toHex(secretKey);
   const pubkey = NT.getPublicKey(secretKey);
@@ -203,16 +207,94 @@ for (const person of PEOPLE) {
   await new Promise((r) => setTimeout(r, 400));
 }
 
+/**
+ * Two example deeds make an empty board legible. They carry the seed tag so
+ * every region sees them, and they are re-dated on each run.
+ */
+const DEEDS = [
+  {
+    host: "23", slug: "bottle-run", rsvp: "25", dayOffset: 1, hour: 11, theme: "wages",
+    title: "Bottle and glass run", beneficiary: "Fifth Street neighbours",
+    task: "Clear the back room, sort the returnables and stack the crates",
+    place: "Fifth Ave, Park Slope", minutes: 120, seats: 4,
+    tools: "Gloves are behind the bar", role: "I open the yard and take the deposit",
+  },
+  {
+    host: "24", slug: "book-sort", rsvp: "12", dayOffset: 2, hour: 15, theme: "records",
+    title: "Second-hand book sort", beneficiary: "East Village library sale",
+    task: "Sort three boxes of donations by subject and box the unsellable",
+    place: "East Village, 9th St", minutes: 90, seats: 3,
+    tools: "Boxes and tape are already there", role: "I label the shelves and read the odd ones out loud",
+  },
+];
+
+function nextSlot(dayOffset, hour) {
+  const date = new Date();
+  date.setDate(date.getDate() + dayOffset);
+  date.setHours(hour, 0, 0, 0);
+  return Math.floor(date.getTime() / 1000);
+}
+
+const deedSummary = [];
+for (const item of DEEDS) {
+  const hostKey = keys[item.host];
+  const rsvpKey = keys[item.rsvp];
+  if (!hostKey || !rsvpKey) {
+    console.error(`deed ${item.slug}: host or rsvp key missing`);
+    continue;
+  }
+  const hostSecret = fromHex(hostKey);
+  const start = nextSlot(item.dayOffset, item.hour);
+  const deed = {
+    v: 1, title: item.title, beneficiary: item.beneficiary, task: item.task,
+    place: item.place, geohash: "dr5r", start, minutes: item.minutes,
+    seats: item.seats, tools: item.tools, role: item.role, theme: item.theme,
+  };
+  const atag = `30084:${NT.getPublicKey(hostSecret)}:${item.slug}`;
+  const event = NT.finalizeEvent({
+    kind: 30084,
+    created_at: now(),
+    tags: [
+      ["d", item.slug],
+      ["g", "dr5r"],
+      ["g", "dr5"],
+      ["t", "chiavabile-deed"],
+      ["t", "chiavabile-deed-seed"],
+      ["t", `theme-${item.theme}`],
+      ["expiration", String(start + 3 * 3600)],
+    ],
+    content: JSON.stringify(deed),
+  }, hostSecret);
+  const acks = await publish(event);
+  const rsvp = NT.finalizeEvent({
+    kind: 30085,
+    created_at: now(),
+    tags: [
+      ["d", `${NT.getPublicKey(hostSecret).slice(0, 8)}:${item.slug}`],
+      ["a", atag],
+      ["p", NT.getPublicKey(hostSecret)],
+      ["g", "dr5r"],
+      ["expiration", String(start + 3 * 3600)],
+    ],
+    content: JSON.stringify({ v: 1, state: "in" }),
+  }, fromHex(rsvpKey));
+  await publish(rsvp);
+  deedSummary.push({ slug: item.slug, eventId: event.id, start, acks });
+  console.log(`deed ${item.slug} ${acks}/${RELAYS.length} relays`);
+  await new Promise((r) => setTimeout(r, 400));
+}
+
 let previous = {};
 try { previous = JSON.parse(await readFile(MANIFEST, "utf8")); } catch {}
 const manifest = {
   tag: SEED_TAG,
   updatedAt: now(),
-  profiles: summary.map((entry) => ({
+  profiles: (summary.length ? summary : previous.profiles || []).map((entry) => ({
     ...entry,
     firstSeenAt: previous.profiles?.find((p) => p.slug === entry.slug)?.firstSeenAt || now(),
     deletedAt: 0,
   })),
+  deeds: deedSummary.length ? deedSummary : previous.deeds || [],
 };
 await writeFile(MANIFEST, JSON.stringify(manifest, null, 2) + "\n");
 await writeFile(KEYS, JSON.stringify(keys, null, 2) + "\n");

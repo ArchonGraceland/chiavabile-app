@@ -431,6 +431,245 @@ textarea:focus-visible {
   margin-right: 6px;
 }
 
+/* Deeds board */
+.deeds-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.deeds-host-note {
+  max-width: 220px;
+  text-align: right;
+}
+
+.deeds-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-secondary);
+  border-top: 1px solid var(--border-default);
+  padding-top: 12px;
+  margin: 16px 0 8px;
+}
+
+.deed-card {
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+.deed-card__top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-secondary);
+}
+
+.deed-card__title {
+  font-size: 17px;
+  margin: 6px 0 4px;
+}
+
+.deed-card__task {
+  font-size: 13px;
+  color: var(--ink-primary);
+}
+
+.deed-card__place {
+  font-size: 12px;
+  color: var(--ink-secondary);
+  margin-top: 4px;
+}
+
+.deed-card__foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.deed-host {
+  flex: 1;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.deed-seats {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.deed-seats.is-full {
+  color: var(--bronze);
+}
+
+.deed-hands {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--terracotta-ink);
+  border: 1px solid var(--terracotta);
+  border-radius: var(--radius-tag);
+  padding: 1px 5px;
+}
+
+.deed-page {
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-card);
+  background: var(--surface-card);
+  padding: 16px;
+}
+
+.deed-page__title {
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 1.15;
+  margin-bottom: 6px;
+}
+
+.deed-page__beneficiary {
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  margin-bottom: 14px;
+}
+
+.deed-page__head {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-secondary);
+  margin: 18px 0 6px;
+}
+
+.deed-seat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--border-default);
+  border-bottom: 1px solid var(--border-default);
+  padding: 9px 0;
+}
+
+.deed-guests {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.deed-initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--border-default);
+  background: var(--surface-input);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.deed-script {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+}
+
+.deed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.deed-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.deed-done {
+  margin-top: 18px;
+  border: 1px solid var(--status-verified-border);
+  border-radius: var(--radius-tag);
+  background: var(--status-verified-bg);
+  padding: 10px 12px;
+}
+
+.deed-done__label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--status-verified-text);
+}
+
+.deed-done__photo {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-tag);
+  margin-top: 8px;
+}
+
+.deed-done-form {
+  margin-top: 18px;
+  border-top: 1px solid var(--border-default);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.last-deed {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  padding: 8px 11px;
+  border: 1px dashed var(--border-default);
+  border-radius: var(--radius-tag);
+  background: transparent;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.last-deed span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--status-verified-text);
+  margin-right: 6px;
+}
+
+.last-deed:hover {
+  border-color: var(--border-focus);
+  color: var(--ink-primary);
+}
+
 .deed-ideas {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -1425,7 +1664,7 @@ h1,h2,h3{font-family:var(--font-display);font-weight:500;letter-spacing:-.01em}
 .btn-primary:hover{background:#BB5A3E;border-color:#BB5A3E}
 .btn-secondary{background:transparent;border-color:var(--border-default);color:var(--ink-primary)}
 .btn-secondary:hover{background:var(--surface-hover)}
-@media(max-width:420px){.form-row{grid-template-columns:1fr}.brand-logo{font-size:22px}}
+@media(max-width:420px){.form-row{grid-template-columns:1fr}.brand-logo{font-size:22px}.tab-btn{padding:12px 3px;font-size:11px}.deeds-head{flex-wrap:wrap}}
 .page{max-width:720px;margin:0 auto;padding:32px 18px 64px}
 .page h1{font-size:clamp(38px,8vw,64px);line-height:.95;margin-bottom:18px}
 .page h2{font-size:24px;margin:28px 0 8px}

@@ -37,15 +37,21 @@ backup step.
 
 ## 1a. Where we are (2026-12-14)
 
-- Production `a419306`. Phase 0 shipped: Not ready / Later shelf, quiet hours, per-chat slow mode.
-- Next: Phase 1, the deeds board (kinds `30084` deed, `30085` RSVP, `30086` done). Batches after it: reciprocity plus circles, then map, digest and ritual.
-- Open questions: is Not ready visible to the sender; are kinds `30084-30086` acceptable.
-- Rules that bit us: version every module import (`?v=__BUILD__`); run `npm test`, `npm run test:e2e` and browser-check before each push.
+- Phase 0 and Phase 1 shipped: Not ready / Later shelf, quiet hours, per-chat slow mode, then the deeds board (kinds `30084` deed, `30085` RSVP, `30086` done) with host caps, seat math, an "I'm in" flow, a host-signed done record and a last-deed line on the card.
+- Next: reciprocity and grace, then circles and symposia, then the place map and weekly note.
+- Settled questions: Not ready stays silent to the sender; kinds `30084-30086` are accepted.
+- Rules that bit us: version every module import (`?v=__BUILD__`); a classic script cannot share top-level `const` names with another, so `js/deeds.js` loads as a module; run `npm test`, `npm run test:e2e` and browser-check before each push.
 
 ## 2. Product definition
 
 Free, open dating for men who like men, built so that effort rather than money
-does the filtering. Profiles carry MSM-specific fields: position, build,
+does the filtering.
+
+The Deeds tab turns the practice lines into activity: small group jobs with a
+beneficiary who asked, a place, a time box, two to eight seats and a visible
+result. A host needs a verification or two vouches and may hold two open deeds
+until he has finished one. Deeds hide three hours after the start, the host
+records what got finished, and the last record sits on his card. Profiles carry MSM-specific fields: position, build,
 looking-for, HIV/PrEP/testing, tribes, languages, and a practice card: body,
 mind, service, a next step, and the kind of meeting wanted (training partner,
 company, a deed together). Primary surfaces are Discover, Likes, Chats, Me and
@@ -71,6 +77,9 @@ the footer of `open-source.html`.
 - Engines loaded before the controller: `db.js` (IndexedDB), `crypto.js`,
   `geo.js`, `relay.js`, `media.js`, `dealbreakers.js`, `chat.js`,
   `moderation.js`, `reputation.js`.
+- `js/deeds.js` is an ES module imported by `app.js` (not a classic script),
+  because classic scripts share top-level lexical names and collide with
+  `reputation.js`.
 - Every local script tag and every ES module import carries `?v=__BUILD__` so
   the service worker cannot pair a new `app.js` with an old engine. Do not add
   an unversioned local script or import; `tests/unit/sw.test.mjs` enforces it.
@@ -188,13 +197,19 @@ and the reverse procedure.
 | New York seeds and 500-event window | `8e657d9`, `ca80575` |
 | Visibility fixes | `4ce488f`, `ff987df`, `b828d29`, `b200b52`, `184e79d`, `4af6106`, `2186c0f` |
 | Debug tooling | `2ab37f0`, `dcb08b5`, `ef9b5d8` |
+| Reply pressure | `0215459` |
+| Deeds board | `a6b335f` |
 
 Deployments are listed in Vercel; the most recent good build at the time of
 writing is `dpl_3kmvmx9fBtyvHyux4TdQUbXkZ5TX` (`2186c0f`).
 
 ## 10. Known gaps and sharp edges
 
-- No Web Push. Likes and matches are only seen while the app is open.
+- No Web Push. Likes, matches and deeds are only seen while the app is open.
+- Seed deeds are two fixed examples re-dated by `scripts/seed-profiles.mjs`;
+  seeds never RSVP or record a done. Re-run the script when the dates stale.
+- Kinds `30084-30086` are young enough that a relay may strip them; the board
+  degrades to the local cache, and primal is the only reliable relay for them.
 - No central moderation. Public relays can rate-limit or drop events.
 - Reply rate and meet count are self-reported.
 - Device cap only warns on a second profile.
@@ -267,9 +282,9 @@ version needs no app changes.
 
 ### Sponsorship
 
-One sponsored card per city per week, signed kind 30084 with `g` and expiry,
-labelled Sponsored, priced $50/wk secondary and $200–300/wk in New York.
-Report impressions and taps, bundle a promo code.
+One sponsored card per city per week, signed kind 30087 with `g` and expiry
+(`30084` is now the deed kind), labelled Sponsored, priced $50/wk secondary and
+$200–300/wk in New York. Report impressions and taps, bundle a promo code.
 
 ### Verification
 
@@ -296,12 +311,15 @@ hosting and venue invoices. Charge up front, 7-day refund.
 **Phase 0, done.** Fork, brand, hurdles, seed deck, debug tooling, deploy
 discipline.
 
-**Phase 1, density.** Invite men in New York, watch reply rates, tune the deck,
-decide whether to delete the stale e2e accounts, remove the last OpenDate copy,
-ship Web Push, fill practice cards on the seeds.
+**Phase 1, density.** Deeds board shipped. Still open: invite men in New York,
+watch reply rates, tune the deck, delete the stale e2e accounts, remove the
+last OpenDate copy, ship Web Push, fill practice cards on the seeds.
 
 Done in Phase 0: Not ready / Later shelf on likes, quiet hours field, per-chat
-slow mode.
+slow mode. Done in Phase 1: deed, RSVP and done kinds, host caps, seat math,
+expiry, first-ten-minutes script, last deed on the card, two seed deeds.
+
+Next is Phase 1b, reciprocity and grace, then circles and symposia.
 
 **Phase 2, first revenue.** Hosting waitlist and ten hand-provisioned tenants,
 one sponsor pilot, verification badge. Ship the licence signer.
@@ -325,6 +343,12 @@ white-label conversations.
 - 2026-12-14: practice card added (body, mind, service, next step, intent).
   Service names a group deed rather than a virtue, and the deck filters on
   intent.
+- 2026-12-14: deeds board on kinds `30084` (deed), `30085` (RSVP) and `30086`
+  (host-signed done). Hosts are verified or vouched twice, open deeds are
+  capped at two until one is finished, seats run two to eight, and a deed hides
+  three hours after its start. Sponsorship moves to a new kind `30087`.
+- 2026-12-14: "Not ready" stays silent to the sender; the like moves to Later
+  with no notice, so a soft pass never reads as a rejection.
 
 ## 14. Risks and compliance
 

@@ -6,6 +6,7 @@
 import { esc, jsArg, safeImageUrl, int } from "./sanitize.js?v=__BUILD__";
 import * as Schema from "./schema.js?v=__BUILD__";
 import * as MediaSettings from "./media-settings.js?v=__BUILD__";
+import * as Deeds from "./deeds.js?v=__BUILD__";
 
 class ChiavabileApp {
   constructor() {
@@ -29,6 +30,13 @@ class ChiavabileApp {
     this.activeReportTarget = null;
     this.discoveryTokens = new Map();
     this.regionalRelaySubscription = null;
+    this.deedSubscription = null;
+    this.seedDeedSubscription = null;
+    this.deedView = { mode: "list" };
+    this.deeds = null;
+    this.deedRsvps = {};
+    this.deedLastByHost = {};
+    this.deedDoneForm = false;
     this.mediaSettings = null;
     this.onboardingStep = 0;
     this.userPreferences = {
@@ -104,6 +112,7 @@ class ChiavabileApp {
 
     // 6. Load real candidates & incoming likes
     await this.loadCandidates();
+    await this.loadDeeds();
     await this.updateLikesCount();
     this.syncOwnProfileFromRelays();
     this.renewOwnProfile();
@@ -294,7 +303,9 @@ class ChiavabileApp {
             if (locModal) locModal.classList.add('hidden');
             this.showToast(`Updated search region to ${result.label}`);
             await this.loadCandidates();
+            await this.loadDeeds();
             if (this.activeTab === 'discover') this.renderDiscoverView();
+            if (this.activeTab === 'deeds') this.renderDeedsView();
           } else {
             this.showToast('Region not found. Try a valid US ZIP or City, State.');
           }
@@ -325,7 +336,9 @@ class ChiavabileApp {
           if (locModal) locModal.classList.add('hidden');
           this.showToast('Updated search region from device coordinates.');
           await this.loadCandidates();
+          await this.loadDeeds();
           if (this.activeTab === 'discover') this.renderDiscoverView();
+          if (this.activeTab === 'deeds') this.renderDeedsView();
         } catch (err) {
           this.showToast('GPS unavailable on this desktop. Please enter your City or ZIP code.');
         }
@@ -548,6 +561,10 @@ class ChiavabileApp {
           this.activeChatPartner = null;
           await this.updateLikesCount();
           this.renderChatsView();
+          if (target.source === 'deed') {
+            this.deedView = { mode: 'list' };
+            this.renderDeedsView();
+          }
         }
 
         dismissReportModal();
@@ -708,6 +725,11 @@ class ChiavabileApp {
     this.render();
     if (tabKey === 'profile') {
       this.syncOwnProfileFromRelays();
+    }
+    if (tabKey === 'deeds') {
+      this.loadDeeds().then(() => {
+        if (this.activeTab === 'deeds') this.renderDeedsView();
+      });
     }
   }
 
@@ -880,6 +902,9 @@ class ChiavabileApp {
           this.renderChatsView();
         }
         break;
+      case 'deeds':
+        this.renderDeedsView().catch((err) => this.renderDeedsError(err));
+        break;
       case 'profile':
         this.renderProfileView();
         break;
@@ -1051,6 +1076,7 @@ class ChiavabileApp {
       { label: 'Service', text: c.practiceService },
     ].filter((row) => row.text);
     const intentLabel = Schema.INTENT_LABELS[c.intent] || '';
+    const lastDeed = this.deedLastByHost?.[c.pubkey];
 
     this.cacheDiscoveryToken(c.pubkey);
 
@@ -1105,6 +1131,12 @@ class ChiavabileApp {
             `).join('')}
           </div>
           ${c.practiceNext ? `<div class="practice-next"><span>Next step</span> ${esc(c.practiceNext)}</div>` : ''}
+        ` : ''}
+
+        ${lastDeed ? `
+          <button type="button" class="last-deed" onclick="window.app.openDeed('${jsArg(lastDeed.atag)}')">
+            <span>Last deed</span> ${esc(lastDeed.line || 'Finished')} · ${esc(window.ChiavabileDeeds.formatDay(lastDeed.created_at))}
+          </button>
         ` : ''}
 
         ${details.length > 0 ? `
@@ -1967,6 +1999,510 @@ class ChiavabileApp {
     }
 
     this.renderThreadView(this.activeChatPartner);
+  }
+
+  /* ---------------- Deeds board ---------------- */
+
+  async loadDeeds() {
+    const relay = window.OpenDateRelay || window.RelayEngine;
+    const geo = window.OpenDateGeo || window.Geo;
+    const Deeds = window.ChiavabileDeeds;
+    if (!Deeds) return;
+
+    this.deeds = await Deeds.list();
+    this.deedRsvps = await Deeds.allRsvps();
+    this.deedLastByHost = {};
+    for (const done of Object.values(await Deeds.allDone())) {
+      const prev = this.deedLastByHost[done.host];
+      if (!prev || (done.created_at || 0) > (prev.created_at || 0)) this.deedLastByHost[done.host] = done;
+    }
+
+    if (!this.identity?.pubkey) return;
+    if (this.deedSubscription) {
+      try { this.deedSubscription.close(); } catch {}
+    }
+    if (this.seedDeedSubscription) {
+      try { this.seedDeedSubscription.close(); } catch {}
+    }
+
+    const cells = geo && this.currentGeohash
+      ? (this.discoverFilters?.cells === 1 ? [this.currentGeohash] : geo.getGeohashWith8Neighbors(this.currentGeohash))
+      : [];
+    if (!relay || !cells.length) return;
+
+    this.deedSubscription = relay.subscribeDeeds(cells, {
+      onDeed: (event) => this.ingestDeed(event),
+      onRsvp: (event) => this.ingestDeedRsvp(event),
+      onDone: (event) => this.ingestDeedDone(event),
+    });
+    if (relay.subscribeSeedDeeds) {
+      this.seedDeedSubscription = relay.subscribeSeedDeeds((event) => this.ingestDeed(event, true));
+    }
+  }
+
+  async ingestDeed(event, seed = false) {
+    const Deeds = window.ChiavabileDeeds;
+    const deed = Deeds.parseDeed(event);
+    if (!deed || !Deeds.isVisible(deed)) return;
+    if (seed) {
+      deed.seed = true;
+      // Seed deeds show in every region, so pull their RSVPs and result too.
+      const atag = Deeds.deedAtag(deed.host, deed.slug);
+      const relay = window.OpenDateRelay || window.RelayEngine;
+      const [rsvps, dones] = await Promise.all([
+        relay?.fetchEvents({ kinds: [30085], '#a': [atag] }, 30) || [],
+        relay?.fetchEvents({ kinds: [30086], '#a': [atag] }, 5) || [],
+      ]);
+      for (const item of rsvps) {
+        const rsvp = Deeds.parseRsvp(item);
+        if (rsvp) await Deeds.saveRsvp(rsvp);
+      }
+      for (const item of dones) {
+        const done = Deeds.parseDone(item);
+        if (done) {
+          await Deeds.saveDone({ ...done, host: deed.host });
+          this.deedLastByHost[deed.host] = { ...done, host: deed.host };
+        }
+      }
+    }
+    await Deeds.saveDeed(deed);
+    if (this.activeTab === 'deeds') this.renderDeedsView();
+  }
+
+  async ingestDeedRsvp(event) {
+    const Deeds = window.ChiavabileDeeds;
+    const rsvp = Deeds.parseRsvp(event);
+    if (!rsvp) return;
+    await Deeds.saveRsvp(rsvp);
+    this.deedRsvps = await Deeds.allRsvps();
+    if (this.activeTab === 'deeds') this.renderDeedsView();
+  }
+
+  async ingestDeedDone(event) {
+    const Deeds = window.ChiavabileDeeds;
+    const done = Deeds.parseDone(event);
+    if (!done) return;
+    const { host } = Deeds.parseAtag(done.atag);
+    await Deeds.saveDone({ ...done, host });
+    this.deedLastByHost[host] = { ...done, host };
+    if (this.activeTab === 'deeds') this.renderDeedsView();
+    if (this.activeTab === 'discover') this.renderDiscoverView();
+  }
+
+  profileName(pubkey) {
+    if (!pubkey) return 'Host';
+    if (pubkey === this.identity?.pubkey) return this.myProfile?.name || 'You';
+    if (this.deedHostNames?.[pubkey]) return this.deedHostNames[pubkey];
+    return (this.allCandidates || []).find((c) => c.pubkey === pubkey)?.name || pubkey.slice(0, 6);
+  }
+
+  /** Names do not travel with a deed; look one up once for the page. */
+  async hostNameFor(pubkey) {
+    const known = this.profileName(pubkey);
+    if (known !== pubkey.slice(0, 6)) return known;
+    const remote = await (window.OpenDateRelay || window.RelayEngine)?.fetchProfileByPubkey?.(pubkey);
+    if (!remote?.name) return known;
+    this.deedHostNames = { ...(this.deedHostNames || {}), [pubkey]: remote.name };
+    return remote.name;
+  }
+
+  async openDeed(atag) {
+    this.deedDoneForm = false;
+    this.deedView = { mode: 'deed', atag };
+    this.switchTab('deeds');
+  }
+
+  openDeedComposer() {
+    this.deedDoneForm = false;
+    this.deedDraft = window.ChiavabileDeeds.emptyDeed(this.locationLabel, this.currentGeohash);
+    this.deedView = { mode: 'compose' };
+    this.renderDeedsView();
+  }
+
+  renderDeedsError(err) {
+    const container = document.getElementById('deedsContainer');
+    if (!container) return;
+    console.error('Deeds render failed:', err);
+    container.innerHTML = `
+      <div class="state-box">
+        <div class="state-title">The board did not render</div>
+        <div class="state-desc">${esc(String(err?.message || err))}</div>
+        <div style="margin-top: 12px;">
+          <button type="button" class="btn btn-secondary" onclick="window.app.deedView = { mode: 'list' }; window.app.renderDeedsView()">Try again</button>
+        </div>
+      </div>
+    `;
+  }
+
+  async renderDeedsView() {
+    const container = document.getElementById('deedsContainer');
+    if (!container) return;
+    const Deeds = window.ChiavabileDeeds;
+    if (!Deeds) return;
+    const token = (this.deedRenderToken = (this.deedRenderToken || 0) + 1);
+    if (this.deedView?.mode === 'compose') return this.renderDeedComposer(container);
+    if (this.deedView?.mode === 'deed') return this.renderDeedPage(container, this.deedView.atag);
+
+    const at = Math.floor(Date.now() / 1000);
+    const visible = (await Deeds.list()).filter((deed) => Deeds.isVisible(deed, at));
+    if (token !== this.deedRenderToken) return;
+    const rsvps = await Deeds.allRsvps();
+    if (token !== this.deedRenderToken) return;
+    const order = { live: 0, soon: 1, open: 2, past: 3 };
+    const byStart = (a, b) => (order[Deeds.deedState(a, at)] - order[Deeds.deedState(b, at)]) || (a.start - b.start);
+    const mine = visible.filter((deed) => deed.host === this.identity?.pubkey).sort(byStart);
+    const open = visible.filter((deed) => deed.host !== this.identity?.pubkey).sort(byStart);
+    const doneCount = Object.values(this.deedLastByHost).filter((done) => done.host === this.identity?.pubkey).length;
+    const hostable = Deeds.canHost(this.myProfile || {}, mine.length, doneCount);
+    const soon = open.filter((deed) => Deeds.needsHands(deed, rsvps[Deeds.deedAtag(deed.host, deed.slug)] || [], at));
+    const rest = open.filter((deed) => !soon.includes(deed));
+
+    const card = (deed) => {
+      const own = deed.host === this.identity?.pubkey;
+      const atag = Deeds.deedAtag(deed.host, deed.slug);
+      const rows = rsvps[atag] || [];
+      const left = Deeds.seatsLeft(deed, rows);
+      const state = Deeds.deedState(deed, at);
+      const hosting = this.profileName(deed.host);
+      return `
+        <article class="deed-card">
+          <div class="deed-card__top">
+            <span class="deed-when">${esc(Deeds.formatWhen(deed.start, at))}${state === 'live' ? ' · on now' : ''}</span>
+            <span class="deed-seats ${left === 0 ? 'is-full' : ''}">${left === 0 ? 'full' : `${left} of ${deed.seats} seats`}</span>
+          </div>
+          <h3 class="deed-card__title">${esc(deed.title)}</h3>
+          <p class="deed-card__task">${esc(deed.task)}</p>
+          <p class="deed-card__place">${esc(deed.place)} · for ${esc(deed.beneficiary)}</p>
+          <div class="deed-card__foot">
+            <span class="deed-host">${own ? 'You host' : esc(hosting)}</span>
+            ${Deeds.needsHands(deed, rows, at) ? '<span class="deed-hands">Needs hands</span>' : ''}
+            <button type="button" class="btn btn-secondary btn-small" onclick="window.app.openDeed('${jsArg(atag)}')">Details</button>
+          </div>
+        </article>
+      `;
+    };
+
+    container.innerHTML = `
+      <div class="deeds-head">
+        <div>
+          <h1 class="discover-title">Deeds</h1>
+          <p class="fine">A job, a time box, a beneficiary who asked. Two hours of company with a result.</p>
+        </div>
+        ${hostable.ok
+          ? '<button type="button" class="btn btn-primary btn-small" onclick="window.app.openDeedComposer()">Host a deed</button>'
+          : `<span class="fine deeds-host-note">${esc(hostable.reason)}</span>`}
+      </div>
+      ${visible.length === 0 ? `
+        <div class="state-box">
+          <div class="state-title">No deeds on the board</div>
+          <div class="state-desc">Nothing near ${esc(this.locationLabel)} in the next two months. Start one: name a job someone asked for, pick a time, and leave the rest to the men who show up.</div>
+        </div>
+      ` : ''}
+      ${soon.length > 0 ? `
+        <div class="deeds-section-head">Needs hands <span>${soon.length}</span></div>
+        ${soon.map(card).join('')}
+      ` : ''}
+      ${mine.length > 0 ? `
+        <div class="deeds-section-head">Yours <span>${mine.length}</span></div>
+        ${mine.map(card).join('')}
+      ` : ''}
+      ${rest.length > 0 ? `
+        <div class="deeds-section-head">Coming up <span>${rest.length}</span></div>
+        ${rest.map(card).join('')}
+      ` : ''}
+    `;
+  }
+
+  async renderDeedComposer(container) {
+    const Deeds = window.ChiavabileDeeds;
+    const draft = this.deedDraft || Deeds.emptyDeed(this.locationLabel, this.currentGeohash);
+    const when = new Date(draft.start * 1000);
+    const pad = (n) => String(n).padStart(2, '0');
+    const day = `${when.getFullYear()}-${pad(when.getMonth() + 1)}-${pad(when.getDate())}`;
+    const time = `${pad(when.getHours())}:${pad(when.getMinutes())}`;
+
+    container.innerHTML = `
+      <div class="deeds-head">
+        <h1 class="discover-title">Host a deed</h1>
+        <button type="button" class="btn btn-secondary btn-small" onclick="window.app.deedView = { mode: 'list' }; window.app.renderDeedsView()">Back</button>
+      </div>
+      <p class="fine">Every field is required. A deed is a small promise: someone asked, you set a time, men take a job.</p>
+      <form id="deedForm" class="form-section">
+        <div class="form-group">
+          <label class="form-label" for="deedTitle">The job</label>
+          <input class="form-input" id="deedTitle" maxlength="60" value="${esc(draft.title)}" placeholder="River sweep, east bank" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="deedBeneficiary">Who asked</label>
+          <input class="form-input" id="deedBeneficiary" maxlength="40" value="${esc(draft.beneficiary)}" placeholder="Riverkeeper" required />
+          <span class="fine">A person or group. Not a virtue.</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="deedTask">What gets finished</label>
+          <textarea class="form-textarea" id="deedTask" maxlength="160" rows="2" required>${esc(draft.task)}</textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="deedPlace">Where</label>
+          <input class="form-input" id="deedPlace" maxlength="60" value="${esc(draft.place)}" placeholder="East river bank, 96th St" required />
+          <span class="fine">A label and the neighbourhood cell. No street number needed while the board is public.</span>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="deedDay">Day</label>
+            <input class="form-input" id="deedDay" type="date" value="${day}" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="deedTime">Start</label>
+            <input class="form-input" id="deedTime" type="time" value="${time}" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="deedMinutes">Minutes</label>
+            <input class="form-input" id="deedMinutes" type="number" min="60" max="180" step="15" value="${draft.minutes}" inputmode="numeric" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="deedSeats">Seats</label>
+            <input class="form-input" id="deedSeats" type="number" min="2" max="8" value="${draft.seats}" inputmode="numeric" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="deedTools">What to bring</label>
+          <input class="form-input" id="deedTools" maxlength="120" value="${esc(draft.tools)}" placeholder="Gloves and bags are on site" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="deedRole">Your role on the day</label>
+          <input class="form-input" id="deedRole" maxlength="160" value="${esc(draft.role)}" placeholder="I hand out kit and keep the count" />
+          <span class="fine">Guests should not have to decide where to stand.</span>
+        </div>
+        <div class="form-group">
+          <span class="form-label">Theme, if any</span>
+          <div class="chips">
+            ${Deeds.THEMES.map((theme) => `<button type="button" class="chip ${draft.theme === theme ? 'selected' : ''}" data-deed-theme="${theme}">${theme}</button>`).join('')}
+          </div>
+        </div>
+        <p class="fine" id="deedFormHint"></p>
+        <div style="display: flex; gap: 8px;">
+          <button type="submit" class="btn btn-primary">Put it on the board</button>
+          <button type="button" class="btn btn-secondary" onclick="window.app.deedView = { mode: 'list' }; window.app.renderDeedsView()">Cancel</button>
+        </div>
+      </form>
+    `;
+
+    container.querySelectorAll('[data-deed-theme]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const theme = button.dataset.deedTheme;
+        this.deedDraft.theme = this.deedDraft.theme === theme ? '' : theme;
+        container.querySelectorAll('[data-deed-theme]').forEach((other) => {
+          other.classList.toggle('selected', other.dataset.deedTheme === this.deedDraft.theme);
+        });
+      });
+    });
+
+    document.getElementById('deedForm')?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const value = (id) => document.getElementById(id)?.value ?? '';
+      const start = Math.floor(new Date(`${value('deedDay')}T${value('deedTime')}`).getTime() / 1000);
+      const deed = Deeds.normalizeDeed({
+        ...this.deedDraft,
+        title: value('deedTitle'),
+        beneficiary: value('deedBeneficiary'),
+        task: value('deedTask'),
+        place: value('deedPlace'),
+        start,
+        minutes: value('deedMinutes'),
+        seats: value('deedSeats'),
+        tools: value('deedTools'),
+        role: value('deedRole'),
+        geohash: this.currentGeohash,
+      });
+      const errors = Deeds.validateDeed(deed);
+      const hint = document.getElementById('deedFormHint');
+      if (errors.length) {
+        if (hint) hint.textContent = errors.join(' ');
+        return;
+      }
+      deed.slug = crypto.randomUUID().slice(0, 10);
+      const saved = await Deeds.publishDeed(deed);
+      if (!saved) return this.showToast('Could not publish the deed.');
+      const open = (await Deeds.mine()).filter((item) => Deeds.isVisible(item));
+      if (open.length > 2) this.showToast('Saved. New hosts cap at two open deeds.');
+      this.deedView = { mode: 'deed', atag: Deeds.deedAtag(saved.host, saved.slug) };
+      this.renderDeedsView();
+      this.showToast('Deed is on the board.');
+    });
+  }
+
+  async renderDeedPage(container, atag) {
+    const Deeds = window.ChiavabileDeeds;
+    const token = this.deedRenderToken;
+    const deed = await Deeds.getDeed(atag);
+    if (token && token !== this.deedRenderToken) return;
+    const back = `<button type="button" class="btn btn-secondary btn-small" onclick="window.app.deedView = { mode: 'list' }; window.app.deedDoneForm = false; window.app.renderDeedsView()">Back</button>`;
+    if (!deed) {
+      container.innerHTML = `<div class="deeds-head"><h1 class="discover-title">Deed</h1>${back}</div>
+        <div class="state-box"><div class="state-title">This deed is gone</div><div class="state-desc">It was withdrawn, or the relay no longer has it.</div></div>`;
+      return;
+    }
+
+    const at = Math.floor(Date.now() / 1000);
+    const state = Deeds.deedState(deed, at);
+    const rows = await Deeds.rsvps(atag);
+    if (token && token !== this.deedRenderToken) return;
+    const left = Deeds.seatsLeft(deed, rows);
+    const mine = deed.host === this.identity?.pubkey;
+    const hosting = this.profileName(deed.host);
+    const unknownHost = hosting === deed.host.slice(0, 6);
+    const npub = window.NostrTools?.nip19?.npubEncode?.(deed.host) || '';
+    const latest = rows.filter((row) => row.pubkey === this.identity?.pubkey).sort((a, b) => b.created_at - a.created_at)[0];
+    const joined = Boolean(latest && latest.state !== 'out');
+    const done = await Deeds.doneFor(atag);
+    if (token && token !== this.deedRenderToken) return;
+    const attendees = [...Deeds.attendeeSet(rows)];
+    const closed = state === 'past' || state === 'live';
+
+    const script = [
+      `Be at ${esc(deed.place)} five minutes early. <span data-host-name>${esc(hosting)}</span> brings ${esc(deed.tools || 'the extra kit')}.`,
+      'Say your name, take one job, and ask who asked for it.',
+      `Stop when ${esc(deed.task)} is visibly finished. ${deed.minutes} minutes on the clock.`,
+    ];
+
+    container.innerHTML = `
+      <div class="deeds-head">
+        <span class="pill-tag">${state === 'live' ? 'On now' : esc(Deeds.formatWhen(deed.start, at))}</span>
+        ${back}
+      </div>
+      <article class="deed-page">
+        <h1 class="deed-page__title">${esc(deed.title)}</h1>
+        <p class="deed-page__beneficiary">For ${esc(deed.beneficiary)} · ${esc(deed.place)} · ${deed.minutes} minutes</p>
+        <p class="fine">Hosted by <a href="#u=${esc(npub)}"><span data-host-name>${esc(hosting)}</span></a></p>
+
+        <div class="deed-seat-row">
+          <span class="deed-seats ${left === 0 ? 'is-full' : ''}">${left === 0 ? 'All seats taken' : `${left} of ${deed.seats} seats left`}</span>
+          <span class="deed-guests">${attendees.length ? attendees.slice(0, 8).map((pubkey) => `<span class="deed-initial">${esc(Deeds.initialOf(this.profileName(pubkey)))}</span>`).join('') : '<span class="fine">No hands yet</span>'}${attendees.length > 8 ? ` <span class="fine">+${attendees.length - 8}</span>` : ''}</span>
+        </div>
+
+        <h2 class="deed-page__head">The job</h2>
+        <p>${esc(deed.task)}</p>
+
+        <h2 class="deed-page__head">First ten minutes</h2>
+        <ol class="deed-script">${script.map((line) => `<li>${line}</li>`).join('')}</ol>
+
+        ${deed.role ? `<h2 class="deed-page__head">Host role</h2><p>${esc(deed.role)}</p>` : ''}
+
+        ${done ? `
+          <div class="deed-done">
+            <span class="deed-done__label">Done ${esc(Deeds.formatDay(done.created_at))}</span>
+            <p>${esc(done.line || 'Finished.')}</p>
+            ${done.photo ? `<img class="deed-done__photo" src="${esc(safeImageUrl(done.photo))}" alt="The finished job" loading="lazy" />` : ''}
+          </div>
+        ` : ''}
+
+        <div class="deed-actions">
+          ${mine ? `
+            ${state !== 'past' ? `<button type="button" class="btn btn-secondary btn-small" onclick="window.app.deedDoneForm = !window.app.deedDoneForm; window.app.renderDeedsView()">Mark as done</button>` : ''}
+            <button type="button" class="btn btn-secondary btn-small" onclick="window.app.withdrawDeed('${jsArg(atag)}')">Withdraw</button>
+          ` : `
+            ${state !== 'past' && left > 0 ? (joined
+              ? `<button type="button" class="btn btn-secondary" onclick="window.app.setDeedRsvp('${jsArg(atag)}', 'out')">Can't make it</button>`
+              : `<button type="button" class="btn btn-primary" onclick="window.app.setDeedRsvp('${jsArg(atag)}', 'in')">I'm in</button>`) : ''}
+            <button type="button" class="btn btn-secondary btn-small" onclick="window.app.openDeedReport('${jsArg(atag)}')">Report</button>
+          `}
+          <a class="btn btn-secondary btn-small" href="#u=${esc(npub)}">Host profile</a>
+        </div>
+        ${joined && !mine ? '<p class="fine">You are on the list. The host sees a count and initials, nothing else.</p>' : ''}
+        ${mine && closed ? '<p class="fine">Past deeds stay visible for three hours after the start.</p>' : ''}
+
+        ${mine && this.deedDoneForm ? `
+          <form id="deedDoneForm" class="deed-done-form">
+            <label class="form-label" for="deedDoneLine">What got finished</label>
+            <textarea class="form-textarea" id="deedDoneLine" maxlength="160" rows="2" required placeholder="Eleven bags, weighed and left at the boathouse."></textarea>
+            <label class="form-label" for="deedDonePhoto">Photo, optional</label>
+            <input class="form-input" id="deedDonePhoto" type="file" accept="image/jpeg,image/png,image/webp" />
+            <p class="fine" id="deedDoneHint"></p>
+            <div style="display: flex; gap: 8px;">
+              <button type="submit" class="btn btn-primary btn-small">Record it</button>
+              <button type="button" class="btn btn-secondary btn-small" onclick="window.app.deedDoneForm = false; window.app.renderDeedsView()">Cancel</button>
+            </div>
+          </form>
+        ` : ''}
+      </article>
+    `;
+
+    if (unknownHost) {
+      const alive = () => this.activeTab === 'deeds' && this.deedView?.mode === 'deed' && this.deedView.atag === atag;
+      this.hostNameFor(deed.host).then((name) => {
+        if (name === hosting || !alive()) return;
+        container.querySelectorAll('[data-host-name]').forEach((el) => { el.textContent = name; });
+      });
+    }
+
+    document.getElementById('deedDoneForm')?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const line = document.getElementById('deedDoneLine')?.value.trim() || '';
+      const hint = document.getElementById('deedDoneHint');
+      if (line.length < 10) {
+        if (hint) hint.textContent = 'One line, at least ten characters, saying what got finished.';
+        return;
+      }
+      const file = document.getElementById('deedDonePhoto')?.files?.[0];
+      let photo = '';
+      if (file) {
+        try {
+          const media = window.ChiavabileMedia;
+          const scrubbed = await media.scrubExifAndCompress(file, 1200, 0.8);
+          const uploaded = await media.uploadBlob(scrubbed.blob, scrubbed.sha256Hex, this.identity?.secretKey, this.mediaSettings);
+          photo = uploaded[0]?.url || '';
+        } catch (err) {
+          console.warn('Deed photo failed:', err);
+        }
+      }
+      const record = await Deeds.markDone(deed, line, photo);
+      if (!record) return this.showToast('Could not record the deed.');
+      this.deedLastByHost[deed.host] = record;
+      this.deedDoneForm = false;
+      this.showToast('Recorded.');
+      this.renderDeedsView();
+    });
+  }
+
+  async setDeedRsvp(atag, state) {
+    const Deeds = window.ChiavabileDeeds;
+    const deed = await Deeds.getDeed(atag);
+    if (!deed) return;
+    const rsvp = await Deeds.rsvp(deed, state);
+    if (!rsvp) return this.showToast('Could not reach a relay.');
+    this.deedRsvps = await Deeds.allRsvps();
+    this.renderDeedsView();
+    this.showToast(state === 'in' ? 'You are on the list.' : 'Seat released.');
+  }
+
+  async withdrawDeed(atag) {
+    const Deeds = window.ChiavabileDeeds;
+    const deed = await Deeds.getDeed(atag);
+    if (!deed) return;
+    const ok = await Deeds.deleteDeed(deed);
+    if (!ok) return this.showToast('Only the host can withdraw this deed.');
+    this.deedView = { mode: 'list' };
+    this.renderDeedsView();
+    this.showToast('Deed withdrawn.');
+  }
+
+  async openDeedReport(atag) {
+    const Deeds = window.ChiavabileDeeds;
+    const deed = await Deeds.getDeed(atag);
+    if (!deed) return;
+    this.activeReportTarget = {
+      pubkey: deed.host,
+      name: this.profileName(deed.host),
+      geohash: deed.geohash || this.currentGeohash,
+      source: 'deed',
+    };
+    document.getElementById('reportModalTitle')?.replaceChildren('Report the host');
+    document.getElementById('reportModalDesc')?.replaceChildren('Block the host and send a community report. The deed stays visible for others.');
+    document.getElementById('silentUnmatchSection')?.classList.add('hidden');
+    document.getElementById('silentUnmatchDivider')?.classList.add('hidden');
+    document.getElementById('reportModal')?.classList.remove('hidden');
   }
 
   openSharePlanModal() {

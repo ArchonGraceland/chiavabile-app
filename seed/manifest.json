@@ -1,13 +1,13 @@
 {
   "tag": "chiavabile-seed",
-  "updatedAt": 1797085590,
+  "updatedAt": 1797268836,
   "profiles": [
     {
       "slug": "01",
       "name": "Marco",
       "city": "Manhattan",
       "pubkey": "a4eb464ab2e30bddbc342a743f6b65ec206bde7f68d3355122c252e1dc3ac6f7",
-      "eventId": "c0ee777ebded542554d1e6c86f0e0546107b858f477dbb6c113f63f1f5ca497b",
+      "eventId": "1a5b55a46105c262ef16c857761e373f1f12479f35a2c237e3c226765e15bcf2",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -17,7 +17,7 @@
       "name": "Luca",
       "city": "Brooklyn",
       "pubkey": "21563758f6478ee689bde30caa7a89304d026726267f24807fb53ca97b41ea8a",
-      "eventId": "66676bcd940aa40482d1e5a35e077a54fc6bdfc3ba7a5a7e67ee882e3eafe7ae",
+      "eventId": "1da5cca0ba9db77e40667ffea7ecb0a5cb8b7c2c2704d66de8dca8a8fbf22848",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -27,7 +27,7 @@
       "name": "Paolo",
       "city": "Queens",
       "pubkey": "6f5fa48cd685bc96d8f07f382b90fbc71c755110a0000d81ccb08759310bb2df",
-      "eventId": "13b782df3ca2d2a8d36a328d1bb3f5f32e13cd599b0937ba9b1be492d6230548",
+      "eventId": "39f72c280ee06cd05d2b312dffa997312f59b095530152a58a44e22b868c9ff7",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -37,7 +37,7 @@
       "name": "Davide",
       "city": "Bronx",
       "pubkey": "025ef697f05cf4b86328293f588ddd76403d91ab8c947986e2abbb8406ad626d",
-      "eventId": "4ff7f9f5cdad56a40d02d4bcf313198de05e919edeb8ea51931d3136a4173eb3",
+      "eventId": "e21caa014fe204854028be7d68e724865a7bc62bac12d2966d069ef05fb96264",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -47,7 +47,7 @@
       "name": "Andrea",
       "city": "Staten Island",
       "pubkey": "a0155b9dce1897af9f9cdf5be32ddfc40272fb53906a20686cbe06efa53d2476",
-      "eventId": "a4bf4423c8ba61053a328ba3e8a68414a65b8dce12fd0d4b785195c189126b8e",
+      "eventId": "39ddc5703b85df92940708cb362fa86df5431bc88b94b1c0282750b102b12f1c",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -57,7 +57,7 @@
       "name": "Stefano",
       "city": "Manhattan",
       "pubkey": "b74cf5d99dab3c0adbcd7352416c22ab88a08dbb85a4aa259944de23c49ee91b",
-      "eventId": "39623abe70a21054557986d3138cd4c7d36a40d66d9ecb636500d26ea86049ed",
+      "eventId": "eaa1f468d22eea50b07a1dcf8358a5f8a2efc1a5efad71b712fed02fa49208fa",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -67,7 +67,7 @@
       "name": "Matteo",
       "city": "Brooklyn",
       "pubkey": "bdc1d6ce7ec367093effe00efbe2802c0552ca310e8a5b72dbffffb817a84215",
-      "eventId": "fdb2841a25ef2e2909d3c445fca26e4ba0d9524681d1a9db2412e99d648dc848",
+      "eventId": "611574bae94c4fd309848e96f847b273dbdd4546d415a6d4268d42b928a56d41",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -77,7 +77,7 @@
       "name": "Giulio",
       "city": "Queens",
       "pubkey": "6a8db24ef377ba687c9958f691e1fe531b27fec37d92270e5f8f3b96752f00dd",
-      "eventId": "98aa912ea44bdbc965cf2eb50a2ee621bb820d5ce0584fbc60190d715ad1faa6",
+      "eventId": "ff1ab087ab446978effccc5b2db0a037c3acc0a9b5bdb9c884535de34cbe79d4",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -87,7 +87,7 @@
       "name": "Riccardo",
       "city": "Bronx",
       "pubkey": "b6657991368ace9f4b43f6dec990b795c3d9f386d1ae395f31d388e096566c14",
-      "eventId": "2f51bf05e9638c11cbbc72a829a99eca62e90808fb9d119b2d59e5e080e37546",
+      "eventId": "fcc9ebcdfc2b7a267c757423f0b24a42749878ba52b0ab4069661dd3becc405e",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -97,7 +97,7 @@
       "name": "Tommaso",
       "city": "Staten Island",
       "pubkey": "97b868e6b5860e37cd03e4e1af87894559ccecd641c0cc004cac41c49affe9ce",
-      "eventId": "1fbb75e802ed96f472a94117c7af64e7d89b346386681f16788984d6d12e07b9",
+      "eventId": "6f98022eae882f2b902241dc30499312ec9f67b051fac1c946b705160d6e3529",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -107,7 +107,7 @@
       "name": "Alessio",
       "city": "Manhattan",
       "pubkey": "019309d7603e98949572800138b2f07058dc90ef62c2463b0cb5493c82f31c39",
-      "eventId": "489dc5d54760ff57d66a939189acc7d97ae451ee5b107219403b580e49dbb637",
+      "eventId": "e2ccbc800353617b079456e56e409b46b49660cfe5a2b1b7f3cb1595796cf179",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -117,7 +117,7 @@
       "name": "Fabio",
       "city": "Brooklyn",
       "pubkey": "772b84228e1932745ee4b4925178c1ceec03b5cab39a4499ea752abbaa1e01d3",
-      "eventId": "5546218aa9e6e2bd2f5d88263542689e8e3961ad752a29be5e212761df1aa7fa",
+      "eventId": "e26fd2f3ce066f5e34138c3676a2276cece68e992f672e8b728c17dac764a860",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -127,7 +127,7 @@
       "name": "Enrico",
       "city": "Queens",
       "pubkey": "15d4d46141e09852a5f429d45e817b71fae41287fb3a03f2a410b9746b31e319",
-      "eventId": "c81496cbea96e77941ec09ee5e2290012a8e8c63d495ea3985a88cba8ab8b780",
+      "eventId": "6c568617165a5436e89d2985bf412aa4beb43c0d22304d65e97f96031dd355c0",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -137,7 +137,7 @@
       "name": "Salvo",
       "city": "Bronx",
       "pubkey": "897e7532eb2d96589f8de581c52ad6c5593c31133ae53ab3a556c236bb4f00ae",
-      "eventId": "de214b868aa06f7e37fb2704d4912042e46c23a89817f55dea812e37d884f923",
+      "eventId": "1e89ce21a1d7f421eeb306dbb6a25c564fadaabc981e0af1787841f6bd8d3294",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -147,7 +147,7 @@
       "name": "Pietro",
       "city": "Staten Island",
       "pubkey": "c0f7ba7e573284aa03b3d1d94af224097900dadf7d132dc770c5b4e48817dc1e",
-      "eventId": "1ea76556765b60c51349ddec2536c4b50f09d109c22f1c737f023e437baa51fd",
+      "eventId": "daf3a073f05e44182e6717a5db902a18dd252f2c6187392ac53e1a45224f6462",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -157,7 +157,7 @@
       "name": "Nico",
       "city": "Manhattan",
       "pubkey": "1007720790e6bd62a672fa41196c0e05a0fc430d8e3dce3dcbdfebc01309d1c1",
-      "eventId": "f7e1893d2844bd489b0ef0bf3c9ec1671af96375d3112eb0db6f8d3e10395698",
+      "eventId": "2043ec47b7048b7c2a93ad731fa7cf3a534da8b670934261374fab831f095b67",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -167,7 +167,7 @@
       "name": "Chris",
       "city": "Brooklyn",
       "pubkey": "04a6998788a8b4f9942503a5c173935dffffaa48d0ff006209ecc267924912d8",
-      "eventId": "c8545890e1d23b124860e5bd3d5b1c9b12b05e60b86202f856fea9dcf2ecece5",
+      "eventId": "18a9e2c025346662eb461b864d0bb08a531ffdade5f33aeccf5111709dc50cc9",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -177,7 +177,7 @@
       "name": "Rafa",
       "city": "Queens",
       "pubkey": "e5220d687bf00bf44ca713dab97e92aefe3b6d509b3ddcf6de25af3915f72b55",
-      "eventId": "84a41d3e81c5b8037c18ecf7be8e3b77377a897b4fb8041daa018af43617f92e",
+      "eventId": "887b0f1fff028aaa5de79b2072c89a823906d50beffa2ee49bdbc26219fe91b6",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -187,7 +187,7 @@
       "name": "Jon",
       "city": "Bronx",
       "pubkey": "644e7239a211ffd2f6344eb572bad320858e4749f575700f92959dbb277649ef",
-      "eventId": "9d683b9d7f8140cf21229eba904d2ad114dcff23f6af12732fae449c4b79d634",
+      "eventId": "3a4bd32f833f5031883bb6355181898ca91776ae241ffa6be9cc90ca27413591",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -197,7 +197,7 @@
       "name": "Malik",
       "city": "Staten Island",
       "pubkey": "b48fac365e4b83b07a82599c39250b5f497b2c442dab61961342f0c398ed23da",
-      "eventId": "f308fb10fb2c18c3cbb344f812a21c8e201c151f6e725b6a03471d0857fef5df",
+      "eventId": "2487d89507ccbc928c9fe6f8db79dc9617dce4f3813af1653d88d5af7e3a3063",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -207,7 +207,7 @@
       "name": "Theo",
       "city": "Manhattan",
       "pubkey": "46f71cf0be1be2bd8ad8176801ebb258abc18d5d491747560975281024b1fc86",
-      "eventId": "eeef5dede4362faaa3c7f766dceb113266238d4e1967f26be9d3d7b926a1035c",
+      "eventId": "c482304dbb277ccd7430ed418bcce7fc7ece7aa60e69be8fa0dbb875a457d3d4",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -217,7 +217,7 @@
       "name": "Frank",
       "city": "Brooklyn",
       "pubkey": "45338fac476201ae7f4f2f4b7a62461914157a8bf0847bcc27dd4c4279e07439",
-      "eventId": "d0a4c70eb5cb03735facc0d81573824cd4c3384b040e1beeeec5e1c2d1c72985",
+      "eventId": "5cd69277619434e88724bb25ff2c29be2a2758c8f0417a87e5905c591045765e",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -227,7 +227,7 @@
       "name": "Ray",
       "city": "Queens",
       "pubkey": "cd001fbdc08005fe58414df8a6d9a2159a6f0e123e6a427f9361cdfe67bcfcf7",
-      "eventId": "6a9001408c02e3cdea90256bff6dbc4db15d5840fd8fcaf1e2811f8fab4ad8ec",
+      "eventId": "c3fa2ac5ff3819e3f7a427274660ed7447ac30811a3a5f13fcf8615f75ab229a",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -237,7 +237,7 @@
       "name": "Michael",
       "city": "Bronx",
       "pubkey": "3dde00f72277f17edf3636dc64d554fffb251adf2c316d0cb8d45035e39e3e1f",
-      "eventId": "da7b92711ee2a13b9d1632f0ed6ec5365818a1f4a3db537057cdbed765f3cb7d",
+      "eventId": "e8d7d9233ad4c71adf739e3edae9fb56aacb8d26eaafc4902c363f16b55bd45b",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
@@ -247,10 +247,24 @@
       "name": "Rico",
       "city": "Staten Island",
       "pubkey": "83ce3e602449085bfcf95b11c0e50574903da82b456ad49694ad337533c02f54",
-      "eventId": "00b341a26a31eb11d5e2aa9af0c016f3f850bc1b4f163f4a035a067cb7c14c46",
+      "eventId": "7c19867855845865639d36488d143d52e50037d1268ea5339be75c258accd43c",
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
+    }
+  ],
+  "deeds": [
+    {
+      "slug": "bottle-run",
+      "eventId": "e935aa240f1e974e847a9f842f3f6c4f8a6fa090dd4cd29e7746a150e04d3d8c",
+      "start": 1797350400,
+      "acks": 1
+    },
+    {
+      "slug": "book-sort",
+      "eventId": "217500662474833d77abc5486c9d78eeabae278de7be6e4b7f0412433e421a77",
+      "start": 1797451200,
+      "acks": 1
     }
   ]
 }

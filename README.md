@@ -32,7 +32,7 @@ npm test
 npm run test:e2e
 ```
 
-Unit tests cover sanitizing, schema, geohash, budget trimming and media URL rules. Playwright covers onboarding, all three photo modes, discovery, likes, chat, blocking and the service worker.
+Unit tests cover sanitizing, schema, deeds, geohash, budget trimming and media URL rules. Playwright covers onboarding, all three photo modes, discovery, likes, chat, deeds, blocking and the service worker.
 
 ## Build
 
@@ -52,6 +52,7 @@ js/sanitize.js     escaping and URL guards
 js/schema.js       profile v2, publish budget
 js/media.js        scrub, upload, local blobs
 js/media-settings.js
+js/deeds.js       group deeds, RSVPs, done records
 js/db.js, crypto.js, geo.js, relay.js, chat.js, moderation.js
 media-server/      Blossom BUD-01 host, Docker, Caddy, systemd
 tests/
@@ -78,10 +79,15 @@ The app is deliberately effort-priced, never cash-priced:
 - vouches, meet confirmations and reply rate rank the deck;
 - three invites a month, with a lost slot when an invitee collects three reports.
 
+## Deeds
+
+The Deeds tab is a board of small, time-boxed group jobs with a beneficiary who asked, a place, two to eight seats and a result. A host needs a camera verification or two vouches and may keep two deeds open until he has finished one. Guests RSVP, the host marks it done with a line (and an optional photo), and the last deed sits on his card. Deeds hide three hours after their start time.
+
 ## Nostr
 
 - Profiles are kind 30078 with the `opendate-v1-profile` d-tag, so chiavabile and OpenDate users see each other.
 - Likes and messages are NIP-17 gift wraps (kind 1059).
+- Deeds are kind 30084, RSVPs kind 30085 and done records kind 30086; all are addressable and carry the neighbourhood geohash.
 - Blocks are kind 10000; reports are kind 1984 with NIP-13 proof of work.
 - Relays are editable in Settings. The default pool is `relay.primal.net`, `nostr.wine`, `relay.snort.social`, `nos.lol` and `nostr.mom`.
 

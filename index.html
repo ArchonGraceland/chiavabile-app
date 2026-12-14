@@ -82,6 +82,7 @@
       <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="discover">Discover</button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="likes">Likes <span class="badge-count" id="likesCount">0</span></button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="chats">Chats</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="deeds">Deeds</button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="profile">Me</button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="safety">Settings</button>
     </nav>
@@ -110,14 +111,21 @@
         </div>
       </section>
 
-      <!-- TAB 4: MY PROFILE EDITOR -->
+      <!-- TAB 4: GROUP DEEDS -->
+      <section id="view-deeds" class="tab-panel hidden">
+        <div id="deedsContainer">
+          <!-- Populated by js/app.js -->
+        </div>
+      </section>
+
+      <!-- TAB 5: MY PROFILE EDITOR -->
       <section id="view-profile" class="tab-panel hidden">
         <div id="profileContainer">
           <!-- Populated by js/app.js -->
         </div>
       </section>
 
-      <!-- TAB 5: ACCOUNT & SAFETY -->
+      <!-- TAB 6: ACCOUNT & SAFETY -->
       <section id="view-safety" class="tab-panel hidden">
         <div id="safetyContainer">
           <!-- Populated by js/app.js -->

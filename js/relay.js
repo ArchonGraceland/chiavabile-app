@@ -186,6 +186,53 @@ const OpenDateRelay = {
     }
   },
 
+  /**
+   * Subscribes to deeds, RSVPs and done records around a geohash perimeter.
+   * Handlers receive raw events; js/deeds.js parses them.
+   */
+  subscribeDeeds(geohashes, handlers = {}) {
+    const pool = this.getPool();
+    if (!pool) return null;
+
+    // One filter per group: a shared limit lets busy deed traffic crowd the
+    // smaller RSVP and done streams out of the result.
+    const subs = [];
+    try {
+      subs.push(pool.subscribeMany(this.relays(), [{ kinds: [30084], '#g': geohashes, limit: 300 }], {
+        onevent(event) { handlers.onDeed?.(event); }
+      }));
+      subs.push(pool.subscribeMany(this.relays(), [{ kinds: [30085, 30086], '#g': geohashes, limit: 200 }], {
+        onevent(event) {
+          if (event.kind === 30085) handlers.onRsvp?.(event);
+          else handlers.onDone?.(event);
+        }
+      }));
+      return { close() { subs.forEach((sub) => { try { sub.close(); } catch {} }); } };
+    } catch (err) {
+      console.warn('Deed subscription error:', err);
+      return null;
+    }
+  },
+
+  /** Seed deeds carry a tag and are shown in every region. */
+  subscribeSeedDeeds(onDeed) {
+    const pool = this.getPool();
+    if (!pool) return null;
+
+    try {
+      const filter = { kinds: [30084], '#t': ['chiavabile-deed-seed'], limit: 50 };
+      const sub = pool.subscribeMany(this.relays(), [filter], {
+        onevent(event) {
+          if (onDeed) onDeed(event);
+        }
+      });
+      return sub;
+    } catch (err) {
+      console.warn('Seed deed subscription error:', err);
+      return null;
+    }
+  },
+
   /** Generic single-event fetch used for vouches, meets, reports and jury votes. */
   async fetchEvents(filter, limit = 20) {
     const pool = this.getPool();
