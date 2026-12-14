@@ -198,7 +198,7 @@ and the reverse procedure.
 | Visibility fixes | `4ce488f`, `ff987df`, `b828d29`, `b200b52`, `184e79d`, `4af6106`, `2186c0f` |
 | Debug tooling | `2ab37f0`, `dcb08b5`, `ef9b5d8` |
 | Reply pressure | `0215459` |
-| Deeds board | `a6b335f` |
+| Deeds board | `899fa23` |
 
 Deployments are listed in Vercel; the most recent good build at the time of
 writing is `dpl_3kmvmx9fBtyvHyux4TdQUbXkZ5TX` (`2186c0f`).
