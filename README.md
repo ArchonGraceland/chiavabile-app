@@ -23,7 +23,7 @@ npm install
 PUBLIC_BASE_URL=http://127.0.0.1:8787 npm start
 ```
 
-Then Settings → Photo hosting → My own server → `http://127.0.0.1:8787`.
+Then Me → Settings → Photo hosting → My own server → `http://127.0.0.1:8787`.
 
 ## Test
 
@@ -103,7 +103,7 @@ Clients honour NIP-09: the feed loader fetches recent kind 5 deletions and hides
 - Likes and messages are NIP-17 gift wraps (kind 1059).
 - Feed posts are NIP-68 kind 20 with `imeta` images, a `t` tag per direction and a `beneficiary` tag on service posts; reactions are NIP-25 kind 7.
 - Blocks are kind 10000; reports are kind 1984 with NIP-13 proof of work.
-- Relays are editable in Settings. The default pool is `relay.primal.net`, `nostr.wine`, `relay.snort.social`, `nos.lol` and `nostr.mom`.
+- Relays are editable in Settings at the bottom of Me. The default pool is `relay.primal.net`, `nostr.wine`, `relay.snort.social`, `nos.lol` and `nostr.mom`.
 
 ## Licence
 

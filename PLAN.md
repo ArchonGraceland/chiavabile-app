@@ -58,8 +58,8 @@ Profiles carry MSM-specific fields: position, build, looking-for,
 HIV/PrEP/testing, languages, a practice card (body, mind, service, a next step,
 and the kind of meeting wanted), the scale (sixteen self-ratings over rizz, vibe,
 drip and scene), and two questions a reader can ask about something visible in
-the profile. Primary surfaces are Discover, Likes, Chats, Me and
-Settings.
+the profile. Primary surfaces are Discover, Likes, Chats and Me; settings sit at the
+bottom of Me rather than in a tab.
 
 Service lines name a concrete activity with a result, such as a Holy Land
 summary or a subway audit. The section stays concrete so the profile does not
@@ -371,6 +371,8 @@ white-label conversations.
 - 2026-12-14: "Kind of meeting" now offers Training Partner, FWB Buddy and
   Activity Wingman, replacing Training partner, Company and A deed together.
   Values are `training`, `fwb`, `wingman`.
+- 2026-12-14: settings moved to the bottom of Me and the Settings tab dropped.
+  There are five tabs now, and `#/settings` still routes to Me.
 - 2026-12-14: "Not ready" stays silent to the sender; the like moves to Later
   with no notice, so a soft pass never reads as a rejection.
 - 2026-12-14: prompts became "Ask me a question": free text with eight concrete

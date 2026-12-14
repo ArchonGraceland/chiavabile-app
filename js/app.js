@@ -2570,7 +2570,7 @@ class ChiavabileApp {
             ${mode === 'local'
               ? 'Local mode: small thumbnails are published. Full photos stay on this device. Up to three photos.'
               : mode === 'own'
-                ? 'Own server mode: photos upload only to the server in Settings, with optional public mirrors.'
+                ? 'Own server mode: photos upload only to the server set in Settings under Me, with optional public mirrors.'
                 : 'Photos are scrubbed of GPS and camera data, then uploaded to public Blossom servers. Nudity is welcome.'}
             <a href="#/settings">Media settings</a>
           </div>
@@ -2888,7 +2888,7 @@ class ChiavabileApp {
       return;
     }
     if (this.mediaSettings?.mode === 'own' && !MediaSettings.normalizeServer(this.mediaSettings.ownServer) && p.photos.some((url) => !Schema.isLocalPhoto(url))) {
-      this.showToast('Set your own media server in Settings first.');
+      this.showToast('Set your own media server in Settings under Me first.');
       return;
     }
 
@@ -2990,7 +2990,7 @@ class ChiavabileApp {
         return;
       }
       if (settings.mode === 'own' && !MediaSettings.normalizeServer(settings.ownServer)) {
-        this.showToast('Set your own media server in Settings first.');
+        this.showToast('Set your own media server in Settings under Me first.');
         return;
       }
 
