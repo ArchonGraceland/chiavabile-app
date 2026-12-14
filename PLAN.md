@@ -27,7 +27,7 @@ under Decision log over rewriting history.
 | Repo | `ArchonGraceland/chiavabile-app`, public, MIT fork of `devwithdave/OpenDate` |
 | Local checkout | `/home/dverchere/chiavabile-app` |
 | Hosting | Vercel project `chiavabile-app` (`prj_6M2c5LGbrcOI612vGNiAgwvQ6I2I`), team `team_3QGOH2gaQBtEyFzCX7wtsP7X` |
-| Domains | apex and `www` are aliases on this project, assigned after every deploy; `www` 308s to apex |
+| Domains | apex and `www` are project domains on this project, auto-assigned per deploy; `www` 308s to apex |
 | Sibling sites | `v1.chiavabile.com` old app, `old.chiavabile.com` Four Times site, both untouched |
 | Tests | 23 unit, 14 Playwright flows, axe scan, overflow sweep 320/1440 |
 
@@ -81,8 +81,9 @@ the footer of `open-source.html`.
   photos, two prompts, a 120-character bio, and two vouches after seven days.
 - Deck order: verified 4, vouch ×3, meet ×2, replyRate/50, recency. Re-sort on
   every insert. A deep link pins its target until passed.
-- Every deploy needs an explicit alias assignment; a `v1` deploy can steal the
-  apex otherwise. See `DEPLOY.md`.
+- Production domains attach to each deployment automatically; the old projects
+  cannot claim the apex. Keep the `www` 308 so identity stays on one origin.
+  See `DEPLOY.md`.
 - `npm test`, `npm run test:e2e` and `npm run build` must pass before a push.
 - Handcrafted e2e profiles must set `window.app.pinnedPubkey` after replacing
   `allCandidates`, or live seeds push them off the card.
@@ -136,14 +137,12 @@ restored by a republish.
 4. commit, `git push origin main`
 5. wait about 50 seconds, list production deployments, take the READY one for
    the new SHA
-6. `vercel__assign_alias` for `chiavabile.com`, then `www.chiavabile.com` with
-   redirect `chiavabile.com`
-7. smoke test apex 200, `www` 308, `v1` 200, `old` 200, and one asset
-8. verify the changed flow in a browser against production
+6. smoke test apex 200, `www` 308, `v1` 200, `old` 200, and one asset
+7. verify the changed flow in a browser against production
 
-`DEPLOY.md` still describes the unfinished domain move: apex and `www` remain
-project domains on the `v1` project, which is why step 6 exists. Removing them
-there and adding them to `chiavabile-app` ends the manual step.
+The apex and `www` are project domains on `chiavabile-app`, so the deployment
+picks them up without an alias call. `DEPLOY.md` records the current topology
+and the reverse procedure.
 
 ## 8. Verification patterns that work
 
@@ -281,7 +280,7 @@ discipline.
 
 **Phase 1, density.** Invite men in New York, watch reply rates, tune the deck,
 decide whether to delete the stale e2e accounts, remove the last OpenDate copy,
-ship Web Push, finish the domain move in `DEPLOY.md`.
+ship Web Push.
 
 **Phase 2, first revenue.** Hosting waitlist and ten hand-provisioned tenants,
 one sponsor pilot, verification badge. Ship the licence signer.
@@ -300,6 +299,8 @@ white-label conversations.
   device; the boot watchdog and `#/debug` stay as permanent tools.
 - 2026-12-12: hosting chosen as the lead monetization idea because it pays for
   itself and needs no gate on browsing.
+- 2026-12-14: apex and `www` moved from the v1 project to `chiavabile-app`;
+  `www` keeps a 308. Old repos archived, old sites kept at `v1` and `old`.
 
 ## 14. Risks and compliance
 
@@ -308,8 +309,10 @@ white-label conversations.
 - Public relays are the availability floor; assume events can vanish and never
   promise durability without hosting.
 - Seed keys in the repo mean anyone can publish as a seed.
-- The apex is still attached to the v1 project at the DNS level; a v1 deploy
-  can steal it until `DEPLOY.md` is finished.
+- The v1 and Four Times projects stay deployed as references. They hold only
+  `v1` and `old`, so they cannot affect the apex.
+- `www` relies on its 308 staying set; serving it directly would split stored
+  identities across origins.
 
 ## 15. First hour of a new session
 
@@ -337,4 +340,4 @@ deployments.
 | `scripts/delete-seeds.mjs` | NIP-09 deletion by slug |
 | `media-server/` | standalone Blossom host and hosting basis |
 | `tests/e2e/run.mjs` | browser suite, local relay fixtures |
-| `DEPLOY.md` | aliases, domain move, smoke tests |
+| `DEPLOY.md` | domains, deploy and rollback, smoke tests |
