@@ -379,6 +379,10 @@ white-label conversations.
   and On PrEP.
 - 2026-12-14: Last tested is gone from the editor, the card details and the
   profile schema. HIV status and PrEP stay.
+- 2026-12-14: `schema.js` imported `progress.js` without a build query, so a
+  browser with a cached older `progress.js` failed to boot with a missing
+  `SERVICE_PROJECTS` export. The import is versioned now and a unit test checks
+  every local import in `js/`.
 - 2026-12-14: "Not ready" stays silent to the sender; the like moves to Later
   with no notice, so a soft pass never reads as a rejection.
 - 2026-12-14: prompts became "Ask me a question": free text with eight concrete
