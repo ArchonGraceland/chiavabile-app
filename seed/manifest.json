@@ -1,6 +1,6 @@
 {
   "tag": "chiavabile-seed",
-  "updatedAt": 1797276588,
+  "updatedAt": 1797278035,
   "profiles": [
     {
       "slug": "01",
@@ -251,6 +251,128 @@
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
+    }
+  ],
+  "posts": [
+    {
+      "slug": "04",
+      "id": "c482dd5c09de3be215703ce6e43cd11e23b015a2b171ce237bcc691003b7bac4",
+      "axis": "body",
+      "acks": 1
+    },
+    {
+      "slug": "23",
+      "id": "bc0a6b13f0a1fe5ef8097d32cdd03d95f2ffeb3f815ddff8c24e88ef9beeda33",
+      "axis": "service",
+      "acks": 1
+    },
+    {
+      "slug": "24",
+      "id": "afb1d1197b3ba77b6d5c3784e9b56a0652955d4ff111efa6e36ec091ef0c04a0",
+      "axis": "mind",
+      "acks": 1
+    },
+    {
+      "slug": "05",
+      "id": "e762426abe7cc58eeec1781a7c4044265793985e3fd41f0bb5a4560c069700b1",
+      "axis": "service",
+      "acks": 1
+    },
+    {
+      "slug": "22",
+      "id": "532533f97727a0e032847b61f4cc6508476f0ee03e092e6e34769100817efea0",
+      "axis": "service",
+      "acks": 1
+    },
+    {
+      "slug": "25",
+      "id": "2a906084c69ee0f9cf95b9ee45758f85f86636be6d68c4b264322856a888d459",
+      "axis": "body",
+      "acks": 1
+    },
+    {
+      "slug": "12",
+      "id": "63f1a29f7a7d09f3939f01d22a075e770d36c46d793a85cee8377d5c5790fe72",
+      "axis": "body",
+      "acks": 1
+    },
+    {
+      "slug": "13",
+      "id": "1c85820e25a4ecb3e7098b82c250eb580f5963ae9687349f1ec8768e61924954",
+      "axis": "body",
+      "acks": 1
+    },
+    {
+      "slug": "17",
+      "id": "5d8ae3c508a7314089219773ae24fb2b4bf90e2aae0bd44f66e664b63a606d17",
+      "axis": "body",
+      "acks": 1
+    },
+    {
+      "slug": "25",
+      "id": "d14c7a489cd6cedc41f9045d13262109caefac655bc0bc8b92bb91256ab9edd3",
+      "axis": "body",
+      "acks": 1
+    },
+    {
+      "slug": "05",
+      "id": "030daf601af7399b3228476babef58529f18ec684213bdea42d2ed176cbcad07",
+      "axis": "mind",
+      "acks": 1
+    },
+    {
+      "slug": "08",
+      "id": "5a991e3f49f8360bf65cf75fc290426e59917ca9827bd9d955ebf464c2d9c1c5",
+      "axis": "mind",
+      "acks": 1
+    },
+    {
+      "slug": "15",
+      "id": "94f0b3339b5d493f91a6e3e0f48d8f03a108a4df9c4d65a42426d4b8713d5889",
+      "axis": "mind",
+      "acks": 1
+    },
+    {
+      "slug": "19",
+      "id": "df2de0c9948b4be6ca8603e1a42aa698010fe53dbba74e586cb4b62c059f966c",
+      "axis": "mind",
+      "acks": 1
+    },
+    {
+      "slug": "24",
+      "id": "36295eddd9791eea5c359720e8fecb62dbc0d22f54a112a1745bb604b791190b",
+      "axis": "mind",
+      "acks": 1
+    },
+    {
+      "slug": "03",
+      "id": "e2670b7259be2eb0f28aebabb272dbd39d4c886b2290c060a717b559b09ff8ee",
+      "axis": "service",
+      "acks": 1
+    },
+    {
+      "slug": "11",
+      "id": "839b8e26548f7c75aa0b0cb61ec382fdbf205e2589b75aa1237201a64ade66a6",
+      "axis": "service",
+      "acks": 1
+    },
+    {
+      "slug": "14",
+      "id": "651639ee14d6d4078189e0a371dec4006a6a4be55980d50a3eef1b7ea2562309",
+      "axis": "service",
+      "acks": 1
+    },
+    {
+      "slug": "21",
+      "id": "e0fdbb5be144c98c56b8d3f97daef6e4dc4b971ad64cac35ae2c0ff24003a248",
+      "axis": "service",
+      "acks": 1
+    },
+    {
+      "slug": "23",
+      "id": "a60950451cb55ee2ec4b919c6fb19e81a76da3314da5047bd5fd4cf4d4b88763",
+      "axis": "service",
+      "acks": 1
     }
   ]
 }

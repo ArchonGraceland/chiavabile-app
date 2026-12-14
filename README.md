@@ -93,6 +93,8 @@ The Feed tab is the point of the app: one photo and one line a day about body, m
 
 Service posts name who ends up better off and pick one of four directions: peace and harmony, flourishing, clean records, or repair against degradation. The directions are nudges; the deed is the man's own. Posting needs a camera verification, allows three images and one post a day, and reactions are positive only.
 
+The demo feed is filled by seed posts tagged `chiavabile-progress-seed`. Their ids are recorded in `seed/manifest.json`; `node scripts/delete-seed-posts.mjs --dry` lists them and the same command without `--dry` withdraws them with NIP-09 deletions.
+
 ## Nostr
 
 - Profiles are kind 30078 with the `opendate-v1-profile` d-tag, so chiavabile and OpenDate users see each other.

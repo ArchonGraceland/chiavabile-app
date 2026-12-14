@@ -206,6 +206,7 @@ and the reverse procedure.
 | Scale replaces tribes | `f30a2cc` |
 | Ask-me-a-question prompts | `4c9fb29` |
 | Photo feed replaces deeds | `cf4939d` |
+| 21 seed feed posts, deletable by manifest | pending |
 
 Deployments are listed in Vercel; the most recent good build at the time of
 writing is `dpl_3kmvmx9fBtyvHyux4TdQUbXkZ5TX` (`2186c0f`).
@@ -215,6 +216,9 @@ writing is `dpl_3kmvmx9fBtyvHyux4TdQUbXkZ5TX` (`2186c0f`).
 - No Web Push. Likes, matches and feed posts are only seen while the app is open.
 - Seed feed posts are fixed examples republished by
   `node scripts/seed-profiles.mjs --posts-only`; re-run when they age out.
+  `scripts/delete-seed-posts.mjs` withdraws whatever the manifest records and
+  keeps any post a relay did not acknowledge. Posts made before the manifest
+  tracked them are orphans and cannot be reached by id.
 - Kind 20 is young enough that a relay may strip it; the feed degrades to the
   local cache, and primal is the only reliable relay for it.
 - No central moderation. Public relays can rate-limit or drop events.
