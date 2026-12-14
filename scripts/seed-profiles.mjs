@@ -3,8 +3,7 @@
  *
  *   node scripts/seed-profiles.mjs
  *
- * Pass --deeds-only to re-date and republish the two example deeds without
- * touching the profiles.
+ * Pass --posts-only to republish just the example progress posts.
  *
  * Keys are written to seed/keys.json so the profiles can be updated later.
  * Photos come from seed/photos/<slug>.jpg and are uploaded to the public
@@ -378,11 +377,12 @@ function answersFor([rizz, vibe, drip, scene]) {
   });
 }
 
-const DEEDS_ONLY = process.argv.includes("--deeds-only");
+const POSTS_ONLY = process.argv.includes("--posts-only") || process.argv.includes("--deeds-only");
 const keys = await loadKeys();
 const summary = [];
+const seedPhotos = {};
 
-for (const person of (DEEDS_ONLY ? [] : PEOPLE)) {
+for (const person of (POSTS_ONLY ? [] : PEOPLE)) {
   const secretKey = keys[person.slug] ? fromHex(keys[person.slug]) : NT.generateSecretKey();
   keys[person.slug] = toHex(secretKey);
   const pubkey = NT.getPublicKey(secretKey);
@@ -473,6 +473,7 @@ for (const person of (DEEDS_ONLY ? [] : PEOPLE)) {
     content: JSON.stringify(profile),
   }, secretKey);
 
+  seedPhotos[person.slug] = { url: urls[0], pubkey, w: 864, h: 1152 };
   const acks = await publish(event);
   summary.push({ slug: person.slug, name: person.name, city: person.city, pubkey, eventId: event.id, acks });
   console.log(`${person.name} (${person.city}) ${acks}/${RELAYS.length} relays`);
@@ -481,77 +482,49 @@ for (const person of (DEEDS_ONLY ? [] : PEOPLE)) {
 
 
 
-const DEEDS = [
-  {
-    host: "23", slug: "bottle-run", rsvp: "25", dayOffset: 1, hour: 11, theme: "wages",
-    title: "Bottle and glass run", beneficiary: "Fifth Street neighbours",
-    task: "Clear the back room, sort the returnables and stack the crates",
-    place: "Fifth Ave, Park Slope", minutes: 120, seats: 4,
-    tools: "Gloves are behind the bar", role: "I open the yard and take the deposit",
-  },
-  {
-    host: "24", slug: "book-sort", rsvp: "12", dayOffset: 2, hour: 15, theme: "records",
-    title: "Second-hand book sort", beneficiary: "East Village library sale",
-    task: "Sort three boxes of donations by subject and box the unsellable",
-    place: "East Village, 9th St", minutes: 90, seats: 3,
-    tools: "Boxes and tape are already there", role: "I label the shelves and read the odd ones out loud",
-  },
+
+
+/** A few progress posts so the empty feed is legible. */
+const PROGRESS = [
+  { slug: "04", axis: "body", ago: 3 * 3600, text: "Week six. Third set at 80, hands still shaking.", alt: "Hands on a rack between sets" },
+  { slug: "23", axis: "service", theme: "repair", beneficiary: "The riverbank behind the bar", ago: 12 * 3600, text: "Back room cleared before Saturday. Crates stacked by the door, glass sorted, three bags to the tip.", alt: "Crates stacked in a bar back room" },
+  { slug: "24", axis: "mind", ago: 26 * 3600, text: "Rebound the spine of a 1962 atlas. Learned why sewing frames exist.", alt: "A book in a sewing frame" },
+  { slug: "05", axis: "service", theme: "records", beneficiary: "Anyone who reads the minutes", ago: 34 * 3600, text: "Two hours transcribing the planning meeting. The good bit: a vote nobody expected.", alt: "A laptop and a notebook on a kitchen table" },
+  { slug: "22", axis: "service", theme: "flourishing", beneficiary: "The tenants on the third floor", ago: 42 * 3600, text: "Sat with a neighbour and read her rent letter line by line. She is owed 240 back.", alt: "A letter and two cups on a table" },
+  { slug: "25", axis: "body", ago: 50 * 3600, text: "Salsa class, fifth week. Still on the wrong count, still going.", alt: "A tiled studio floor" },
 ];
 
-function nextSlot(dayOffset, hour) {
-  const date = new Date();
-  date.setDate(date.getDate() + dayOffset);
-  date.setHours(hour, 0, 0, 0);
-  return Math.floor(date.getTime() / 1000);
-}
-
-const deedSummary = [];
-for (const item of DEEDS) {
-  const hostKey = keys[item.host];
-  const rsvpKey = keys[item.rsvp];
-  if (!hostKey || !rsvpKey) {
-    console.error(`deed ${item.slug}: host or rsvp key missing`);
-    continue;
+for (const item of PROGRESS) {
+  const key = keys[item.slug];
+  if (!key) continue;
+  let photo = seedPhotos[item.slug];
+  if (!photo) {
+    try {
+      const image = await readFile(join(ROOT, "seed/photos", `${item.slug}.jpg`));
+      const url = await upload(image, fromHex(key));
+      if (!url) continue;
+      photo = { url, w: 864, h: 1152 };
+    } catch {
+      continue;
+    }
   }
-  const hostSecret = fromHex(hostKey);
-  const start = nextSlot(item.dayOffset, item.hour);
-  const deed = {
-    v: 1, title: item.title, beneficiary: item.beneficiary, task: item.task,
-    place: item.place, geohash: "dr5r", start, minutes: item.minutes,
-    seats: item.seats, tools: item.tools, role: item.role, theme: item.theme,
-  };
-  const atag = `30084:${NT.getPublicKey(hostSecret)}:${item.slug}`;
+  const tags = [
+    ["t", "chiavabile-progress"],
+    ["t", `axis-${item.axis}`],
+    ["t", "chiavabile-progress-seed"],
+    ["g", "dr5r"],
+    ["imeta", `url ${photo.url}`, "m image/jpeg", `dim ${photo.w}x${photo.h}`, `alt ${item.alt}`],
+  ];
+  if (item.theme) tags.push(["t", `theme-${item.theme}`]);
+  if (item.beneficiary) tags.push(["beneficiary", item.beneficiary]);
   const event = NT.finalizeEvent({
-    kind: 30084,
-    created_at: now(),
-    tags: [
-      ["d", item.slug],
-      ["g", "dr5r"],
-      ["g", "dr5"],
-      ["t", "chiavabile-deed"],
-      ["t", "chiavabile-deed-seed"],
-      ["t", `theme-${item.theme}`],
-      ["expiration", String(start + 3 * 3600)],
-    ],
-    content: JSON.stringify(deed),
-  }, hostSecret);
+    kind: 20,
+    created_at: now() - item.ago,
+    tags,
+    content: item.text,
+  }, fromHex(key));
   const acks = await publish(event);
-  const rsvp = NT.finalizeEvent({
-    kind: 30085,
-    created_at: now(),
-    tags: [
-      ["d", `${NT.getPublicKey(hostSecret).slice(0, 8)}:${item.slug}`],
-      ["a", atag],
-      ["p", NT.getPublicKey(hostSecret)],
-      ["g", "dr5r"],
-      ["expiration", String(start + 3 * 3600)],
-    ],
-    content: JSON.stringify({ v: 1, state: "in" }),
-  }, fromHex(rsvpKey));
-  await publish(rsvp);
-  deedSummary.push({ slug: item.slug, eventId: event.id, start, acks });
-  console.log(`deed ${item.slug} ${acks}/${RELAYS.length} relays`);
-  await new Promise((r) => setTimeout(r, 400));
+  console.log(`progress ${item.slug} ${acks}/${RELAYS.length} relays`);
 }
 
 let previous = {};
@@ -564,7 +537,6 @@ const manifest = {
     firstSeenAt: previous.profiles?.find((p) => p.slug === entry.slug)?.firstSeenAt || now(),
     deletedAt: 0,
   })),
-  deeds: deedSummary.length ? deedSummary : previous.deeds || [],
 };
 await writeFile(MANIFEST, JSON.stringify(manifest, null, 2) + "\n");
 await writeFile(KEYS, JSON.stringify(keys, null, 2) + "\n");

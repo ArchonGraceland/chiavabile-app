@@ -6,7 +6,7 @@
 import { esc, jsArg, safeImageUrl, int } from "./sanitize.js?v=__BUILD__";
 import * as Schema from "./schema.js?v=__BUILD__";
 import * as MediaSettings from "./media-settings.js?v=__BUILD__";
-import * as Deeds from "./deeds.js?v=__BUILD__";
+import { progressApi as Progress } from "./progress.js?v=__BUILD__";
 
 class ChiavabileApp {
   constructor() {
@@ -30,13 +30,16 @@ class ChiavabileApp {
     this.activeReportTarget = null;
     this.discoveryTokens = new Map();
     this.regionalRelaySubscription = null;
-    this.deedSubscription = null;
-    this.seedDeedSubscription = null;
-    this.deedView = { mode: "list" };
-    this.deeds = null;
-    this.deedRsvps = {};
-    this.deedLastByHost = {};
-    this.deedDoneForm = false;
+    this.progressView = { mode: "list" };
+    this.progressAxis = "";
+    this.progressAuthor = "";
+    this.progressSub = null;
+    this.seedProgressSub = null;
+    this.progressByAuthor = {};
+    this.progressNames = {};
+    this.progressDraft = null;
+    this.progressFiles = [];
+    this.progressIngestTimer = null;
     this.mediaSettings = null;
     this.onboardingStep = 0;
     this.userPreferences = {
@@ -112,7 +115,7 @@ class ChiavabileApp {
 
     // 6. Load real candidates & incoming likes
     await this.loadCandidates();
-    await this.loadDeeds();
+    await this.loadProgress();
     await this.updateLikesCount();
     this.syncOwnProfileFromRelays();
     this.renewOwnProfile();
@@ -160,7 +163,7 @@ class ChiavabileApp {
             if (db) await db.set('my_profile', this.myProfile);
           }
           await this.loadCandidates();
-          if (this.activeTab === 'discover') this.renderDiscoverView();
+          this.renderDiscoverSurface();
         }
       } catch (e) {}
     }
@@ -303,9 +306,9 @@ class ChiavabileApp {
             if (locModal) locModal.classList.add('hidden');
             this.showToast(`Updated search region to ${result.label}`);
             await this.loadCandidates();
-            await this.loadDeeds();
-            if (this.activeTab === 'discover') this.renderDiscoverView();
-            if (this.activeTab === 'deeds') this.renderDeedsView();
+                    await this.loadProgress();
+            this.renderDiscoverSurface();
+            if (this.activeTab === 'progress') this.renderProgressView();
           } else {
             this.showToast('Region not found. Try a valid US ZIP or City, State.');
           }
@@ -336,9 +339,9 @@ class ChiavabileApp {
           if (locModal) locModal.classList.add('hidden');
           this.showToast('Updated search region from device coordinates.');
           await this.loadCandidates();
-          await this.loadDeeds();
-          if (this.activeTab === 'discover') this.renderDiscoverView();
-          if (this.activeTab === 'deeds') this.renderDeedsView();
+                await this.loadProgress();
+          this.renderDiscoverSurface();
+          if (this.activeTab === 'progress') this.renderProgressView();
         } catch (err) {
           this.showToast('GPS unavailable on this desktop. Please enter your City or ZIP code.');
         }
@@ -562,8 +565,6 @@ class ChiavabileApp {
           await this.updateLikesCount();
           this.renderChatsView();
           if (target.source === 'deed') {
-            this.deedView = { mode: 'list' };
-            this.renderDeedsView();
           }
         }
 
@@ -726,11 +727,7 @@ class ChiavabileApp {
     if (tabKey === 'profile') {
       this.syncOwnProfileFromRelays();
     }
-    if (tabKey === 'deeds') {
-      this.loadDeeds().then(() => {
-        if (this.activeTab === 'deeds') this.renderDeedsView();
-      });
-    }
+
   }
 
   async syncOwnProfileFromRelays() {
@@ -850,7 +847,7 @@ class ChiavabileApp {
       if (this.candidateMatchesFilters(profile)) {
         this.candidateQueue.push(profile);
         this.sortQueue();
-        if (this.activeTab === 'discover') this.renderDiscoverView();
+        this.renderDiscoverSurface();
       }
       if (this.debugMode) this.renderDebugView(false);
       return;
@@ -870,11 +867,11 @@ class ChiavabileApp {
       } else {
         this.candidateQueue.splice(qIdx, 1);
       }
-      if (this.activeTab === 'discover') this.renderDiscoverView();
+      this.renderDiscoverSurface();
     } else if (matches) {
       this.candidateQueue.push(profile);
       this.sortQueue();
-      if (this.activeTab === 'discover') this.renderDiscoverView();
+      this.renderDiscoverSurface();
     }
   }
 
@@ -902,8 +899,8 @@ class ChiavabileApp {
           this.renderChatsView();
         }
         break;
-      case 'deeds':
-        this.renderDeedsView().catch((err) => this.renderDeedsError(err));
+      case 'progress':
+        this.renderProgressView().catch((err) => this.renderProgressError(err));
         break;
       case 'profile':
         this.renderProfileView();
@@ -912,6 +909,11 @@ class ChiavabileApp {
         this.renderSafetyView();
         break;
     }
+  }
+
+  renderDiscoverSurface() {
+    if (this.activeTab !== 'discover') return;
+    this.renderDiscoverView();
   }
 
   renderDiscoverError(err) {
@@ -967,8 +969,10 @@ class ChiavabileApp {
     this.seedCount = (this.allCandidates || []).filter((c) => c.testProfile).length;
     const toolbarHtml = `
       <div class="discover-toolbar">
-        <div style="display: flex; align-items: baseline; gap: 8px;">
-          <h1 class="discover-title">Discover</h1>
+        <div>
+          <div class="discover-head">
+            <h1 class="discover-title">Discover</h1>
+          </div>
           <span class="discover-candidate-count">${this.candidateQueue.length} nearby · ${this.seedCount || 0} test</span>
         </div>
         <button type="button" class="filter-trigger-btn ${activeFilterCount > 0 ? 'has-active' : ''}" onclick="window.app.openFilterModal()" aria-label="Filter candidates">
@@ -1075,7 +1079,7 @@ class ChiavabileApp {
       { label: 'Service', text: c.practiceService },
     ].filter((row) => row.text);
     const intentLabel = Schema.INTENT_LABELS[c.intent] || '';
-    const lastDeed = this.deedLastByHost?.[c.pubkey];
+    const recentPosts = (this.progressByAuthor?.[c.pubkey] || []).slice(0, 3);
     const selfRows = [
       ['rizz', c.selfRizz],
       ['vibe', c.selfVibe],
@@ -1154,10 +1158,18 @@ class ChiavabileApp {
           </div>
         ` : ''}
 
-        ${lastDeed ? `
-          <button type="button" class="last-deed" onclick="window.app.openDeed('${jsArg(lastDeed.atag)}')">
-            <span>Last deed</span> ${esc(lastDeed.line || 'Finished')} · ${esc(window.ChiavabileDeeds.formatDay(lastDeed.created_at))}
-          </button>
+        ${recentPosts.length > 0 ? `
+          <div class="card-progress">
+            <span class="card-progress__label">Progress</span>
+            <div class="card-progress__shots">
+              ${recentPosts.map((post) => `
+                <button type="button" class="card-progress__shot" onclick="window.app.openProgressFeedFor('${jsArg(c.pubkey)}')" aria-label="Progress: ${jsArg(post.text.slice(0, 80))}">
+                  <img src="${esc(safeImageUrl(post.images[0]?.url) || post.images[0]?.url || '')}" alt="" loading="lazy" />
+                </button>
+              `).join('')}
+            </div>
+            <button type="button" class="fine card-progress__more" onclick="window.app.openProgressFeedFor('${jsArg(c.pubkey)}')">All</button>
+          </div>
         ` : ''}
 
         ${details.length > 0 ? `
@@ -2031,508 +2043,404 @@ class ChiavabileApp {
     this.renderThreadView(this.activeChatPartner);
   }
 
-  /* ---------------- Deeds board ---------------- */
+  /* ---------------- Progress feed ---------------- */
 
-  async loadDeeds() {
+  renderProgressError(err) {
+    const container = document.getElementById('progressContainer');
+    if (!container) return;
+    console.error('Feed render failed:', err);
+    container.innerHTML = `
+      <div class="state-box">
+        <div class="state-title">The feed did not render</div>
+        <div class="state-desc">${esc(String(err?.message || err))}</div>
+        <div style="margin-top: 12px;"><button type="button" class="btn btn-secondary" onclick="window.app.progressView = { mode: 'list' }; window.app.renderProgressView()">Try again</button></div>
+      </div>
+    `;
+  }
+
+  profileName(pubkey) {
+    if (!pubkey) return 'Someone';
+    if (pubkey === this.identity?.pubkey) return this.myProfile?.name || 'You';
+    if (this.progressNames?.[pubkey]) return this.progressNames[pubkey];
+    return (this.allCandidates || []).find((c) => c.pubkey === pubkey)?.name || 'Someone';
+  }
+
+  async loadProgress() {
     const relay = window.OpenDateRelay || window.RelayEngine;
     const geo = window.OpenDateGeo || window.Geo;
-    const Deeds = window.ChiavabileDeeds;
-    if (!Deeds) return;
-
-    this.deeds = await Deeds.list();
-    this.deedRsvps = await Deeds.allRsvps();
-    this.deedLastByHost = {};
-    for (const done of Object.values(await Deeds.allDone())) {
-      const prev = this.deedLastByHost[done.host];
-      if (!prev || (done.created_at || 0) > (prev.created_at || 0)) this.deedLastByHost[done.host] = done;
+    this.progressByAuthor = {};
+    for (const post of await Progress.list(200)) {
+      const list = this.progressByAuthor[post.pubkey] || [];
+      list.push(post);
+      this.progressByAuthor[post.pubkey] = list;
     }
 
-    if (!this.identity?.pubkey) return;
-    if (this.deedSubscription) {
-      try { this.deedSubscription.close(); } catch {}
-    }
-    if (this.seedDeedSubscription) {
-      try { this.seedDeedSubscription.close(); } catch {}
-    }
+    if (this.progressSub) { try { this.progressSub.close(); } catch {} }
+    if (this.seedProgressSub) { try { this.seedProgressSub.close(); } catch {} }
+    if (!this.identity?.pubkey || !relay) return;
 
     const cells = geo && this.currentGeohash
       ? (this.discoverFilters?.cells === 1 ? [this.currentGeohash] : geo.getGeohashWith8Neighbors(this.currentGeohash))
       : [];
-    if (!relay || !cells.length) return;
-
-    this.deedSubscription = relay.subscribeDeeds(cells, {
-      onDeed: (event) => this.ingestDeed(event),
-      onRsvp: (event) => this.ingestDeedRsvp(event),
-      onDone: (event) => this.ingestDeedDone(event),
-    });
-    if (relay.subscribeSeedDeeds) {
-      this.seedDeedSubscription = relay.subscribeSeedDeeds((event) => this.ingestDeed(event, true));
-    }
+    if (cells.length) this.progressSub = relay.subscribeProgress(cells, (event) => this.ingestProgress(event));
+    if (relay.subscribeSeedProgress) this.seedProgressSub = relay.subscribeSeedProgress((event) => this.ingestProgress(event));
   }
 
-  async ingestDeed(event, seed = false) {
-    const Deeds = window.ChiavabileDeeds;
-    const deed = Deeds.parseDeed(event);
-    if (!deed || !Deeds.isVisible(deed)) return;
-    if (seed) {
-      deed.seed = true;
-      // Seed deeds show in every region, so pull their RSVPs and result too.
-      const atag = Deeds.deedAtag(deed.host, deed.slug);
-      const relay = window.OpenDateRelay || window.RelayEngine;
-      const [rsvps, dones] = await Promise.all([
-        relay?.fetchEvents({ kinds: [30085], '#a': [atag] }, 30) || [],
-        relay?.fetchEvents({ kinds: [30086], '#a': [atag] }, 5) || [],
-      ]);
-      for (const item of rsvps) {
-        const rsvp = Deeds.parseRsvp(item);
-        if (rsvp) await Deeds.saveRsvp(rsvp);
-      }
-      for (const item of dones) {
-        const done = Deeds.parseDone(item);
-        if (done) {
-          await Deeds.saveDone({ ...done, host: deed.host });
-          this.deedLastByHost[deed.host] = { ...done, host: deed.host };
-        }
-      }
-    }
-    await Deeds.saveDeed(deed);
-    if (this.activeTab === 'deeds') this.renderDeedsView();
+  async ingestProgress(event) {
+    const post = Progress.parsePost(event);
+    if (!post) return;
+    await Progress.savePost(post);
+    const list = this.progressByAuthor[post.pubkey] || [];
+    if (!list.some((item) => item.id === post.id)) list.unshift(post);
+    this.progressByAuthor[post.pubkey] = list.sort((a, b) => b.created_at - a.created_at);
+    if (this.activeTab !== 'progress' || this.progressView?.mode === 'compose') return;
+    clearTimeout(this.progressIngestTimer);
+    this.progressIngestTimer = setTimeout(() => {
+      if (this.activeTab === 'progress') this.renderProgressView();
+    }, 350);
   }
 
-  async ingestDeedRsvp(event) {
-    const Deeds = window.ChiavabileDeeds;
-    const rsvp = Deeds.parseRsvp(event);
-    if (!rsvp) return;
-    await Deeds.saveRsvp(rsvp);
-    this.deedRsvps = await Deeds.allRsvps();
-    if (this.activeTab === 'deeds') this.renderDeedsView();
+  relativeDay(at) {
+    const DAY = 86400;
+    const diff = Math.floor(Date.now() / 1000) - at;
+    if (diff < 3600) return `${Math.max(1, Math.round(diff / 60))} min`;
+    if (diff < DAY) return `${Math.round(diff / 3600)} h`;
+    if (diff < 7 * DAY) return `${Math.round(diff / DAY)} d`;
+    return new Date(at * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   }
 
-  async ingestDeedDone(event) {
-    const Deeds = window.ChiavabileDeeds;
-    const done = Deeds.parseDone(event);
-    if (!done) return;
-    const { host } = Deeds.parseAtag(done.atag);
-    await Deeds.saveDone({ ...done, host });
-    this.deedLastByHost[host] = { ...done, host };
-    if (this.activeTab === 'deeds') this.renderDeedsView();
-    if (this.activeTab === 'discover') this.renderDiscoverView();
-  }
-
-  profileName(pubkey) {
-    if (!pubkey) return 'Host';
-    if (pubkey === this.identity?.pubkey) return this.myProfile?.name || 'You';
-    if (this.deedHostNames?.[pubkey]) return this.deedHostNames[pubkey];
-    return (this.allCandidates || []).find((c) => c.pubkey === pubkey)?.name || pubkey.slice(0, 6);
-  }
-
-  /** Names do not travel with a deed; look one up once for the page. */
-  async hostNameFor(pubkey) {
-    const known = this.profileName(pubkey);
-    if (known !== pubkey.slice(0, 6)) return known;
-    const remote = await (window.OpenDateRelay || window.RelayEngine)?.fetchProfileByPubkey?.(pubkey);
-    if (!remote?.name) return known;
-    this.deedHostNames = { ...(this.deedHostNames || {}), [pubkey]: remote.name };
-    return remote.name;
-  }
-
-  async openDeed(atag) {
-    this.deedDoneForm = false;
-    this.deedView = { mode: 'deed', atag };
-    this.switchTab('deeds');
-  }
-
-  openDeedComposer() {
-    this.deedDoneForm = false;
-    this.deedDraft = window.ChiavabileDeeds.emptyDeed(this.locationLabel, this.currentGeohash);
-    this.deedView = { mode: 'compose' };
-    this.renderDeedsView();
-  }
-
-  renderDeedsError(err) {
-    const container = document.getElementById('deedsContainer');
+  async renderProgressView() {
+    const container = document.getElementById('progressContainer');
     if (!container) return;
-    console.error('Deeds render failed:', err);
-    container.innerHTML = `
-      <div class="state-box">
-        <div class="state-title">The board did not render</div>
-        <div class="state-desc">${esc(String(err?.message || err))}</div>
-        <div style="margin-top: 12px;">
-          <button type="button" class="btn btn-secondary" onclick="window.app.deedView = { mode: 'list' }; window.app.renderDeedsView()">Try again</button>
-        </div>
-      </div>
-    `;
-  }
-
-  async renderDeedsView() {
-    const container = document.getElementById('deedsContainer');
-    if (!container) return;
-    const Deeds = window.ChiavabileDeeds;
-    if (!Deeds) return;
-    const token = (this.deedRenderToken = (this.deedRenderToken || 0) + 1);
-    if (this.deedView?.mode === 'compose') return this.renderDeedComposer(container);
-    if (this.deedView?.mode === 'deed') return this.renderDeedPage(container, this.deedView.atag);
+    if (this.progressView?.mode === 'compose') return this.renderProgressComposer(container);
+    if (this.progressRendering) {
+      this.progressQueued = true;
+      return;
+    }
+    this.progressRendering = true;
+    try {
+    const token = (this.progressRenderToken = (this.progressRenderToken || 0) + 1);
 
     const at = Math.floor(Date.now() / 1000);
-    const visible = (await Deeds.list()).filter((deed) => Deeds.isVisible(deed, at));
-    if (token !== this.deedRenderToken) return;
-    const rsvps = await Deeds.allRsvps();
-    if (token !== this.deedRenderToken) return;
-    const order = { live: 0, soon: 1, open: 2, past: 3 };
-    const byStart = (a, b) => (order[Deeds.deedState(a, at)] - order[Deeds.deedState(b, at)]) || (a.start - b.start);
-    const mine = visible.filter((deed) => deed.host === this.identity?.pubkey).sort(byStart);
-    const open = visible.filter((deed) => deed.host !== this.identity?.pubkey).sort(byStart);
-    const doneCount = Object.values(this.deedLastByHost).filter((done) => done.host === this.identity?.pubkey).length;
-    const hostable = Deeds.canHost(this.myProfile || {}, mine.length, doneCount);
-    const soon = open.filter((deed) => Deeds.needsHands(deed, rsvps[Deeds.deedAtag(deed.host, deed.slug)] || [], at));
-    const rest = open.filter((deed) => !soon.includes(deed));
+    let posts = await Progress.list(80);
+    if (this.progressAuthor) posts = posts.filter((post) => post.pubkey === this.progressAuthor);
+    posts = posts.filter((post) => post.seed || !post.geohash || post.geohash.slice(0, 3) === this.currentGeohash.slice(0, 3));
+    if (this.progressAxis) posts = posts.filter((post) => post.axis === this.progressAxis);
+    if (token !== this.progressRenderToken) return;
+    if (posts.length) {
+      Progress.fetchReactions(posts.slice(0, 30)).then(() => {
+        if (this.activeTab === 'progress' && this.progressView?.mode === 'list') this.patchReactionCounts();
+      });
+    }
 
-    const card = (deed) => {
-      const own = deed.host === this.identity?.pubkey;
-      const atag = Deeds.deedAtag(deed.host, deed.slug);
-      const rows = rsvps[atag] || [];
-      const left = Deeds.seatsLeft(deed, rows);
-      const state = Deeds.deedState(deed, at);
-      const hosting = this.profileName(deed.host);
+    const can = await Progress.canPost();
+    const authorName = this.progressAuthor ? this.profileName(this.progressAuthor) : '';
+
+    const allReactions = await Progress.allReactions();
+    const cards = (await Promise.all(posts.slice(0, 40).map(async (post) => {
+      const reactions = allReactions[post.id] || {};
+      const count = Object.keys(reactions).length;
+      const mine = Boolean(reactions[this.identity?.pubkey]);
+      const cachedName = this.progressNames?.[post.pubkey];
+      const name = cachedName || this.profileName(post.pubkey);
+      const npub = window.NostrTools?.nip19?.npubEncode?.(post.pubkey) || '';
+      const theme = Progress.THEME_LABELS?.[post.theme] || '';
       return `
-        <article class="deed-card">
-          <div class="deed-card__top">
-            <span class="deed-when">${esc(Deeds.formatWhen(deed.start, at))}${state === 'live' ? ' · on now' : ''}</span>
-            <span class="deed-seats ${left === 0 ? 'is-full' : ''}">${left === 0 ? 'full' : `${left} of ${deed.seats} seats`}</span>
+        <article class="progress-card" data-post-id="${esc(post.id)}">
+          <div class="progress-head">
+            <a class="progress-author" href="#u=${esc(npub)}" ${name === 'Someone' ? `data-progress-name="${esc(post.pubkey)}"` : ''}>${esc(name)}</a>
+            <span class="axis-chip axis-${post.axis}">${esc(Progress.AXIS_LABELS[post.axis])}</span>
+            <span class="progress-time">${esc(this.relativeDay(post.created_at))}</span>
           </div>
-          <h3 class="deed-card__title">${esc(deed.title)}</h3>
-          <p class="deed-card__task">${esc(deed.task)}</p>
-          <p class="deed-card__place">${esc(deed.place)} · for ${esc(deed.beneficiary)}</p>
-          <div class="deed-card__foot">
-            <span class="deed-host">${own ? 'You host' : esc(hosting)}</span>
-            ${Deeds.needsHands(deed, rows, at) ? '<span class="deed-hands">Needs hands</span>' : ''}
-            <button type="button" class="btn btn-secondary btn-small" onclick="window.app.openDeed('${jsArg(atag)}')">Details</button>
+          <div class="progress-shots ${post.images.length === 1 ? 'single' : ''}">
+            ${post.images.map((image) => `
+              <img class="progress-shot" src="${esc(safeImageUrl(image.url) || image.url)}" alt="${esc(image.alt || `${name}, progress`)}" loading="lazy" decoding="async" onerror="this.classList.add('is-broken')" />
+            `).join('')}
+          </div>
+          <p class="progress-text">${esc(post.text)}</p>
+          ${post.axis === 'service' ? `
+            <div class="progress-service">
+              ${theme ? `<span class="theme-chip">${esc(theme)}</span>` : ''}
+              ${post.beneficiary ? `<span class="progress-beneficiary">for ${esc(post.beneficiary)}</span>` : ''}
+            </div>
+          ` : ''}
+          <div class="progress-foot">
+            <button type="button" class="react-btn ${mine ? 'is-mine' : ''}" aria-label="React" ${post.pubkey === this.identity?.pubkey ? 'disabled' : ''} onclick="window.app.reactToPost('${jsArg(post.id)}')">
+              <span aria-hidden="true">＋</span> <span class="react-count">${count || ''}</span>
+            </button>
+            <span class="fine react-note">${count === 1 ? '1 man' : `${count} men`}</span>
           </div>
         </article>
       `;
-    };
+    }))).join('');
 
     container.innerHTML = `
-      <div class="deeds-head">
+      <div class="discover-toolbar">
         <div>
-          <h1 class="discover-title">Deeds</h1>
-          <p class="fine">A job, a time box, a beneficiary who asked. Two hours of company with a result.</p>
+          <h1 class="discover-title">Feed</h1>
+          <p class="fine feed-lede">A work group for body, mind and service. Show what changed; nobody is selling anything.</p>
         </div>
-        ${hostable.ok
-          ? '<button type="button" class="btn btn-primary btn-small" onclick="window.app.openDeedComposer()">Host a deed</button>'
-          : `<span class="fine deeds-host-note">${esc(hostable.reason)}</span>`}
+        ${can.ok
+          ? '<button type="button" class="btn btn-primary btn-small" onclick="window.app.openProgressComposer()">Post progress</button>'
+          : `<button type="button" class="btn btn-secondary btn-small" onclick="window.app.showToast('${jsArg(can.reason)}')">Post progress</button>`}
       </div>
-      ${visible.length === 0 ? `
+      <div class="progress-filters">
+        ${['', ...Progress.AXES.map((axis) => axis.key)].map((key) => `
+          <button type="button" class="filter-chip ${this.progressAxis === key ? 'selected' : ''}" onclick="window.app.setProgressAxis('${key}')">${key ? Progress.AXIS_LABELS[key] : 'All'}</button>
+        `).join('')}
+        ${this.progressAuthor ? `<button type="button" class="filter-chip selected" onclick="window.app.clearProgressAuthor()">${esc(authorName)} ×</button>` : ''}
+      </div>
+      ${posts.length === 0 ? `
         <div class="state-box">
-          <div class="state-title">No deeds on the board</div>
-          <div class="state-desc">Nothing near ${esc(this.locationLabel)} in the next two months. Start one: name a job someone asked for, pick a time, and leave the rest to the men who show up.</div>
+          <div class="state-title">Nothing here yet</div>
+          <div class="state-desc">${this.progressAuthor ? `${esc(authorName)} has not posted progress.` : `No progress near ${esc(this.locationLabel)} this week. Post the first: a photo and a line about the body, the mind, or a service that leaves somebody better off.`}</div>
         </div>
-      ` : ''}
-      ${soon.length > 0 ? `
-        <div class="deeds-section-head">Needs hands <span>${soon.length}</span></div>
-        ${soon.map(card).join('')}
-      ` : ''}
-      ${mine.length > 0 ? `
-        <div class="deeds-section-head">Yours <span>${mine.length}</span></div>
-        ${mine.map(card).join('')}
-      ` : ''}
-      ${rest.length > 0 ? `
-        <div class="deeds-section-head">Coming up <span>${rest.length}</span></div>
-        ${rest.map(card).join('')}
-      ` : ''}
-    `;
-  }
-
-  async renderDeedComposer(container) {
-    const Deeds = window.ChiavabileDeeds;
-    const draft = this.deedDraft || Deeds.emptyDeed(this.locationLabel, this.currentGeohash);
-    const when = new Date(draft.start * 1000);
-    const pad = (n) => String(n).padStart(2, '0');
-    const day = `${when.getFullYear()}-${pad(when.getMonth() + 1)}-${pad(when.getDate())}`;
-    const time = `${pad(when.getHours())}:${pad(when.getMinutes())}`;
-
-    container.innerHTML = `
-      <div class="deeds-head">
-        <h1 class="discover-title">Host a deed</h1>
-        <button type="button" class="btn btn-secondary btn-small" onclick="window.app.deedView = { mode: 'list' }; window.app.renderDeedsView()">Back</button>
-      </div>
-      <p class="fine">Every field is required. A deed is a small promise: someone asked, you set a time, men take a job.</p>
-      <form id="deedForm" class="form-section">
-        <div class="form-group">
-          <label class="form-label" for="deedTitle">The job</label>
-          <input class="form-input" id="deedTitle" maxlength="60" value="${esc(draft.title)}" placeholder="River sweep, east bank" required />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="deedBeneficiary">Who asked</label>
-          <input class="form-input" id="deedBeneficiary" maxlength="40" value="${esc(draft.beneficiary)}" placeholder="Riverkeeper" required />
-          <span class="fine">A person or group. Not a virtue.</span>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="deedTask">What gets finished</label>
-          <textarea class="form-textarea" id="deedTask" maxlength="160" rows="2" required>${esc(draft.task)}</textarea>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="deedPlace">Where</label>
-          <input class="form-input" id="deedPlace" maxlength="60" value="${esc(draft.place)}" placeholder="East river bank, 96th St" required />
-          <span class="fine">A label and the neighbourhood cell. No street number needed while the board is public.</span>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label" for="deedDay">Day</label>
-            <input class="form-input" id="deedDay" type="date" value="${day}" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="deedTime">Start</label>
-            <input class="form-input" id="deedTime" type="time" value="${time}" required />
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label" for="deedMinutes">Minutes</label>
-            <input class="form-input" id="deedMinutes" type="number" min="60" max="180" step="15" value="${draft.minutes}" inputmode="numeric" required />
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="deedSeats">Seats</label>
-            <input class="form-input" id="deedSeats" type="number" min="2" max="8" value="${draft.seats}" inputmode="numeric" required />
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="deedTools">What to bring</label>
-          <input class="form-input" id="deedTools" maxlength="120" value="${esc(draft.tools)}" placeholder="Gloves and bags are on site" />
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="deedRole">Your role on the day</label>
-          <input class="form-input" id="deedRole" maxlength="160" value="${esc(draft.role)}" placeholder="I hand out kit and keep the count" />
-          <span class="fine">Guests should not have to decide where to stand.</span>
-        </div>
-        <div class="form-group">
-          <span class="form-label">Theme, if any</span>
-          <div class="chips">
-            ${Deeds.THEMES.map((theme) => `<button type="button" class="chip ${draft.theme === theme ? 'selected' : ''}" data-deed-theme="${theme}">${theme}</button>`).join('')}
-          </div>
-        </div>
-        <p class="fine" id="deedFormHint"></p>
-        <div style="display: flex; gap: 8px;">
-          <button type="submit" class="btn btn-primary">Put it on the board</button>
-          <button type="button" class="btn btn-secondary" onclick="window.app.deedView = { mode: 'list' }; window.app.renderDeedsView()">Cancel</button>
-        </div>
-      </form>
+      ` : cards}
     `;
 
-    container.querySelectorAll('[data-deed-theme]').forEach((button) => {
-      button.addEventListener('click', () => {
-        const theme = button.dataset.deedTheme;
-        this.deedDraft.theme = this.deedDraft.theme === theme ? '' : theme;
-        container.querySelectorAll('[data-deed-theme]').forEach((other) => {
-          other.classList.toggle('selected', other.dataset.deedTheme === this.deedDraft.theme);
-        });
+    for (const node of container.querySelectorAll('[data-progress-name]')) {
+      this.progressNameFor(node.dataset.progressName).then((name) => {
+        if (name) node.textContent = name;
       });
-    });
-
-    document.getElementById('deedForm')?.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const value = (id) => document.getElementById(id)?.value ?? '';
-      const start = Math.floor(new Date(`${value('deedDay')}T${value('deedTime')}`).getTime() / 1000);
-      const deed = Deeds.normalizeDeed({
-        ...this.deedDraft,
-        title: value('deedTitle'),
-        beneficiary: value('deedBeneficiary'),
-        task: value('deedTask'),
-        place: value('deedPlace'),
-        start,
-        minutes: value('deedMinutes'),
-        seats: value('deedSeats'),
-        tools: value('deedTools'),
-        role: value('deedRole'),
-        geohash: this.currentGeohash,
-      });
-      const errors = Deeds.validateDeed(deed);
-      const hint = document.getElementById('deedFormHint');
-      if (errors.length) {
-        if (hint) hint.textContent = errors.join(' ');
-        return;
+    }
+    } finally {
+      this.progressRendering = false;
+      if (this.progressQueued) {
+        this.progressQueued = false;
+        this.renderProgressView();
       }
-      deed.slug = crypto.randomUUID().slice(0, 10);
-      const saved = await Deeds.publishDeed(deed);
-      if (!saved) return this.showToast('Could not publish the deed.');
-      const open = (await Deeds.mine()).filter((item) => Deeds.isVisible(item));
-      if (open.length > 2) this.showToast('Saved. New hosts cap at two open deeds.');
-      this.deedView = { mode: 'deed', atag: Deeds.deedAtag(saved.host, saved.slug) };
-      this.renderDeedsView();
-      this.showToast('Deed is on the board.');
-    });
+    }
   }
 
-  async renderDeedPage(container, atag) {
-    const Deeds = window.ChiavabileDeeds;
-    const token = this.deedRenderToken;
-    const deed = await Deeds.getDeed(atag);
-    if (token && token !== this.deedRenderToken) return;
-    const back = `<button type="button" class="btn btn-secondary btn-small" onclick="window.app.deedView = { mode: 'list' }; window.app.deedDoneForm = false; window.app.renderDeedsView()">Back</button>`;
-    if (!deed) {
-      container.innerHTML = `<div class="deeds-head"><h1 class="discover-title">Deed</h1>${back}</div>
-        <div class="state-box"><div class="state-title">This deed is gone</div><div class="state-desc">It was withdrawn, or the relay no longer has it.</div></div>`;
+  async progressNameFor(pubkey) {
+    if (!pubkey) return '';
+    if (this.progressNames?.[pubkey]) return this.progressNames[pubkey];
+    const remote = await (window.OpenDateRelay || window.RelayEngine)?.fetchProfileByPubkey?.(pubkey);
+    if (!remote?.name) return '';
+    this.progressNames = { ...(this.progressNames || {}), [pubkey]: remote.name };
+    return remote.name;
+  }
+
+  async patchReactionCounts() {
+    const container = document.getElementById('discoverContainer');
+    if (!container) return;
+    for (const card of container.querySelectorAll('[data-post-id]')) {
+      const reactions = await Progress.reactions(card.dataset.postId);
+      const count = Object.keys(reactions).length;
+      card.querySelector('.react-count').textContent = count || '';
+      card.querySelector('.react-note').textContent = count === 1 ? '1 man' : `${count} men`;
+      card.querySelector('.react-btn').classList.toggle('is-mine', Boolean(reactions[this.identity?.pubkey]));
+    }
+  }
+
+  setProgressAxis(axis) {
+    this.progressAxis = this.progressAxis === axis ? '' : axis;
+    this.renderProgressView();
+  }
+
+  clearProgressAuthor() {
+    this.progressAuthor = '';
+    this.renderProgressView();
+  }
+
+  openProgressFeedFor(pubkey) {
+    this.progressAuthor = pubkey;
+    this.progressAxis = '';
+    this.switchTab('progress');
+  }
+
+  openProgressComposer() {
+    this.progressRenderToken = (this.progressRenderToken || 0) + 1;
+    this.progressQueued = false;
+    this.progressDraft = Progress.emptyPost();
+    this.progressFiles = [];
+    this.progressIngestTimer = null;
+    this.progressView = { mode: 'compose' };
+    this.renderProgressView();
+  }
+
+  async renderProgressComposer(container) {
+    const draft = this.progressDraft || Progress.emptyPost();
+    const can = await Progress.canPost();
+    if (!can.ok) {
+      container.innerHTML = `
+        <div class="discover-toolbar">
+          <h1 class="discover-title">Feed</h1>
+          <button type="button" class="btn btn-secondary btn-small" onclick="window.app.progressView = { mode: 'list' }; window.app.renderProgressView()">Back</button>
+        </div>
+        <div class="state-box"><div class="state-title">Not yet</div><div class="state-desc">${esc(can.reason)}</div></div>
+      `;
       return;
     }
 
-    const at = Math.floor(Date.now() / 1000);
-    const state = Deeds.deedState(deed, at);
-    const rows = await Deeds.rsvps(atag);
-    if (token && token !== this.deedRenderToken) return;
-    const left = Deeds.seatsLeft(deed, rows);
-    const mine = deed.host === this.identity?.pubkey;
-    const hosting = this.profileName(deed.host);
-    const unknownHost = hosting === deed.host.slice(0, 6);
-    const npub = window.NostrTools?.nip19?.npubEncode?.(deed.host) || '';
-    const latest = rows.filter((row) => row.pubkey === this.identity?.pubkey).sort((a, b) => b.created_at - a.created_at)[0];
-    const joined = Boolean(latest && latest.state !== 'out');
-    const done = await Deeds.doneFor(atag);
-    if (token && token !== this.deedRenderToken) return;
-    const attendees = [...Deeds.attendeeSet(rows)];
-    const closed = state === 'past' || state === 'live';
-
-    const script = [
-      `Be at ${esc(deed.place)} five minutes early. <span data-host-name>${esc(hosting)}</span> brings ${esc(deed.tools || 'the extra kit')}.`,
-      'Say your name, take one job, and ask who asked for it.',
-      `Stop when ${esc(deed.task)} is visibly finished. ${deed.minutes} minutes on the clock.`,
-    ];
+    const local = this.mediaSettings?.mode === 'local';
+    const slots = local ? 1 : Progress.MAX_IMAGES;
 
     container.innerHTML = `
-      <div class="deeds-head">
-        <span class="pill-tag">${state === 'live' ? 'On now' : esc(Deeds.formatWhen(deed.start, at))}</span>
-        ${back}
+      <div class="discover-toolbar">
+        <h1 class="discover-title">Post progress</h1>
+        <button type="button" class="btn btn-secondary btn-small" onclick="window.app.progressView = { mode: 'list' }; window.app.renderProgressView()">Back</button>
       </div>
-      <article class="deed-page">
-        <h1 class="deed-page__title">${esc(deed.title)}</h1>
-        <p class="deed-page__beneficiary">For ${esc(deed.beneficiary)} · ${esc(deed.place)} · ${deed.minutes} minutes</p>
-        <p class="fine">Hosted by <a href="#u=${esc(npub)}"><span data-host-name>${esc(hosting)}</span></a></p>
-
-        <div class="deed-seat-row">
-          <span class="deed-seats ${left === 0 ? 'is-full' : ''}">${left === 0 ? 'All seats taken' : `${left} of ${deed.seats} seats left`}</span>
-          <span class="deed-guests">${attendees.length ? attendees.slice(0, 8).map((pubkey) => `<span class="deed-initial">${esc(Deeds.initialOf(this.profileName(pubkey)))}</span>`).join('') : '<span class="fine">No hands yet</span>'}${attendees.length > 8 ? ` <span class="fine">+${attendees.length - 8}</span>` : ''}</span>
+      <form id="progressForm" class="form-section">
+        <p class="fine">One post a day. No links to sell, no shop front: just what you did. Photos go to ${local ? 'this device, with a small thumbnail published' : 'public Blossom servers'}; nudes are welcome.</p>
+        <div class="form-group">
+          <span class="form-label">What kind of work</span>
+          <div class="chips">
+            ${Progress.AXES.map((axis) => `
+              <button type="button" class="chip ${draft.axis === axis.key ? 'selected' : ''}" data-progress-axis="${axis.key}">${esc(axis.label)}</button>
+            `).join('')}
+          </div>
+          <span class="fine">${draft.axis ? Progress.AXES.find((axis) => axis.key === draft.axis).hint : 'Body, mind or service.'}</span>
         </div>
-
-        <h2 class="deed-page__head">The job</h2>
-        <p>${esc(deed.task)}</p>
-
-        <h2 class="deed-page__head">First ten minutes</h2>
-        <ol class="deed-script">${script.map((line) => `<li>${line}</li>`).join('')}</ol>
-
-        ${deed.role ? `<h2 class="deed-page__head">Host role</h2><p>${esc(deed.role)}</p>` : ''}
-
-        ${done ? `
-          <div class="deed-done">
-            <span class="deed-done__label">Done ${esc(Deeds.formatDay(done.created_at))}</span>
-            <p>${esc(done.line || 'Finished.')}</p>
-            ${done.photo ? `<img class="deed-done__photo" src="${esc(safeImageUrl(done.photo))}" alt="The finished job" loading="lazy" />` : ''}
+        ${draft.axis === 'service' ? `
+          <div class="form-group">
+            <label class="form-label" for="progressBeneficiary">Who ends up better off</label>
+            <input class="form-input" id="progressBeneficiary" maxlength="${Progress.BENEFICIARY_LIMIT}" value="${esc(draft.beneficiary)}" placeholder="The tenants on the third floor" />
+            <span class="fine">A person or a group, not an organisation you want to mention.</span>
+          </div>
+          <div class="form-group">
+            <span class="form-label">What it is for</span>
+            <div class="chips">
+              ${Progress.THEMES.map((theme) => `
+                <button type="button" class="chip ${draft.theme === theme.key ? 'selected' : ''}" data-progress-theme="${theme.key}">${esc(theme.label)}</button>
+              `).join('')}
+            </div>
+            ${draft.theme ? `<span class="fine">${esc(Progress.THEMES.find((theme) => theme.key === draft.theme).hint)}</span>` : '<span class="fine">Peace, flourishing, clean records, repair. Pick the one it pulls toward.</span>'}
+            ${draft.theme ? `
+              <div class="deed-ideas">
+                ${Progress.THEMES.find((theme) => theme.key === draft.theme).examples.map((example) => `
+                  <button type="button" class="deed-idea" data-progress-example="${esc(example)}">${esc(example)}</button>
+                `).join('')}
+              </div>
+            ` : ''}
           </div>
         ` : ''}
-
-        <div class="deed-actions">
-          ${mine ? `
-            ${state !== 'past' ? `<button type="button" class="btn btn-secondary btn-small" onclick="window.app.deedDoneForm = !window.app.deedDoneForm; window.app.renderDeedsView()">Mark as done</button>` : ''}
-            <button type="button" class="btn btn-secondary btn-small" onclick="window.app.withdrawDeed('${jsArg(atag)}')">Withdraw</button>
-          ` : `
-            ${state !== 'past' && left > 0 ? (joined
-              ? `<button type="button" class="btn btn-secondary" onclick="window.app.setDeedRsvp('${jsArg(atag)}', 'out')">Can't make it</button>`
-              : `<button type="button" class="btn btn-primary" onclick="window.app.setDeedRsvp('${jsArg(atag)}', 'in')">I'm in</button>`) : ''}
-            <button type="button" class="btn btn-secondary btn-small" onclick="window.app.openDeedReport('${jsArg(atag)}')">Report</button>
-          `}
-          <a class="btn btn-secondary btn-small" href="#u=${esc(npub)}">Host profile</a>
+        <div class="form-group">
+          <label class="form-label" for="progressText">What changed</label>
+          <textarea class="form-textarea" id="progressText" maxlength="${Progress.TEXT_LIMIT}" rows="2" placeholder="Week six. Third set at 80, hands still shaking.">${esc(draft.text)}</textarea>
         </div>
-        ${joined && !mine ? '<p class="fine">You are on the list. The host sees a count and initials, nothing else.</p>' : ''}
-        ${mine && closed ? '<p class="fine">Past deeds stay visible for three hours after the start.</p>' : ''}
-
-        ${mine && this.deedDoneForm ? `
-          <form id="deedDoneForm" class="deed-done-form">
-            <label class="form-label" for="deedDoneLine">What got finished</label>
-            <textarea class="form-textarea" id="deedDoneLine" maxlength="160" rows="2" required placeholder="Eleven bags, weighed and left at the boathouse."></textarea>
-            <label class="form-label" for="deedDonePhoto">Photo, optional</label>
-            <input class="form-input" id="deedDonePhoto" type="file" accept="image/jpeg,image/png,image/webp" />
-            <p class="fine" id="deedDoneHint"></p>
-            <div style="display: flex; gap: 8px;">
-              <button type="submit" class="btn btn-primary btn-small">Record it</button>
-              <button type="button" class="btn btn-secondary btn-small" onclick="window.app.deedDoneForm = false; window.app.renderDeedsView()">Cancel</button>
-            </div>
-          </form>
-        ` : ''}
-      </article>
+        <div class="form-group">
+          <span class="form-label">Photos <span class="mono" id="progressCount">${this.progressFiles.length}/${slots}</span></span>
+          <div class="progress-slots">
+            ${Array.from({ length: slots }, (_, idx) => `
+              <label class="progress-slot" aria-label="Add photo ${idx + 1}">
+                ${this.progressFiles[idx] ? `<img src="${this.progressFiles[idx].preview}" alt="Photo ${idx + 1}" />` : '<span>+</span>'}
+                <input class="progress-file" type="file" data-progress-slot="${idx}" accept="image/jpeg,image/png,image/webp,image/heic" />
+              </label>
+            `).join('')}
+          </div>
+        </div>
+        <p class="fine" id="progressHint"></p>
+        <button type="submit" class="btn btn-primary">Publish</button>
+      </form>
     `;
 
-    if (unknownHost) {
-      const alive = () => this.activeTab === 'deeds' && this.deedView?.mode === 'deed' && this.deedView.atag === atag;
-      this.hostNameFor(deed.host).then((name) => {
-        if (name === hosting || !alive()) return;
-        container.querySelectorAll('[data-host-name]').forEach((el) => { el.textContent = name; });
+    container.querySelectorAll('[data-progress-axis]').forEach((button) => {
+      button.addEventListener('click', () => {
+        this.syncProgressDraft();
+        this.progressDraft.axis = button.dataset.progressAxis;
+        this.renderProgressView();
       });
-    }
-
-    document.getElementById('deedDoneForm')?.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const line = document.getElementById('deedDoneLine')?.value.trim() || '';
-      const hint = document.getElementById('deedDoneHint');
-      if (line.length < 10) {
-        if (hint) hint.textContent = 'One line, at least ten characters, saying what got finished.';
-        return;
-      }
-      const file = document.getElementById('deedDonePhoto')?.files?.[0];
-      let photo = '';
-      if (file) {
+    });
+    document.getElementById('progressText')?.addEventListener('input', (event) => {
+      if (this.progressDraft) this.progressDraft.text = event.target.value;
+    });
+    document.getElementById('progressBeneficiary')?.addEventListener('input', (event) => {
+      if (this.progressDraft) this.progressDraft.beneficiary = event.target.value;
+    });
+    container.querySelectorAll('[data-progress-theme]').forEach((button) => {
+      button.addEventListener('click', () => {
+        this.syncProgressDraft();
+        this.progressDraft.theme = this.progressDraft.theme === button.dataset.progressTheme ? '' : button.dataset.progressTheme;
+        this.renderProgressView();
+      });
+    });
+    container.querySelectorAll('[data-progress-example]').forEach((button) => {
+      button.addEventListener('click', () => {
+        this.syncProgressDraft();
+        this.progressDraft.text = button.dataset.progressExample;
+        this.renderProgressView();
+      });
+    });
+    container.querySelectorAll('.progress-file').forEach((input) => {
+      input.addEventListener('change', async (event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        this.syncProgressDraft();
         try {
           const media = window.ChiavabileMedia;
-          const scrubbed = await media.scrubExifAndCompress(file, 1200, 0.8);
-          const uploaded = await media.uploadBlob(scrubbed.blob, scrubbed.sha256Hex, this.identity?.secretKey, this.mediaSettings);
-          photo = uploaded[0]?.url || '';
+          const scrubbed = await media.scrubExifAndCompress(file, 1200, 0.82);
+          this.progressFiles[Number(input.dataset.progressSlot) || 0] = { file, scrubbed, preview: scrubbed.dataUrl };
+          this.renderProgressView();
         } catch (err) {
-          console.warn('Deed photo failed:', err);
+          console.warn('Progress photo failed:', err);
+          this.showToast('That image did not load.');
+        }
+      });
+    });
+    document.getElementById('progressForm')?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      this.syncProgressDraft();
+      const days = await Progress.postedToday();
+      const hint = document.getElementById('progressHint');
+      this.progressDraft.images = this.progressFiles.filter(Boolean).map((item) => ({ url: item.preview, alt: "", w: 1, h: 1 }));
+      const errors = Progress.validatePost(this.progressDraft, Math.floor(Date.now() / 1000), days);
+      if (errors.length) {
+        if (hint) hint.textContent = [...new Set(errors)].join(' ');
+        return;
+      }
+      if (hint) hint.textContent = 'Publishing…';
+      console.log('PG upload start', this.progressFiles.length, JSON.stringify(this.mediaSettings));
+      const images = [];
+      for (const item of this.progressFiles.filter(Boolean)) {
+        try {
+          if (this.mediaSettings?.mode === 'local') {
+            const thumb = await window.ChiavabileMedia.makeLocalThumb(item.scrubbed.blob);
+            images.push({ url: thumb, alt: '', w: 400, h: 400 });
+            continue;
+          }
+          const uploaded = await window.ChiavabileMedia.uploadBlob(item.scrubbed.blob, item.scrubbed.sha256Hex, this.identity?.secretKey, this.mediaSettings);
+          if (uploaded[0]?.url) images.push({ url: uploaded[0].url, alt: '', w: item.scrubbed.width, h: item.scrubbed.height });
+        } catch (err) {
+          console.warn('Progress upload failed:', err);
         }
       }
-      const record = await Deeds.markDone(deed, line, photo);
-      if (!record) return this.showToast('Could not record the deed.');
-      this.deedLastByHost[deed.host] = record;
-      this.deedDoneForm = false;
-      this.showToast('Recorded.');
-      this.renderDeedsView();
+      console.log('PG uploaded', images.length);
+      if (!images.length) {
+        if (hint) hint.textContent = 'The upload failed. Try again.';
+        return;
+      }
+      this.progressDraft.images = images;
+      console.log('PG publish');
+      const saved = await Progress.publishPost(this.progressDraft, this.currentGeohash);
+      console.log('PG published', Boolean(saved));
+      if (!saved) {
+        if (hint) hint.textContent = 'Could not publish.';
+        return;
+      }
+      const list = this.progressByAuthor[saved.pubkey] || [];
+      this.progressByAuthor[saved.pubkey] = [saved, ...list];
+      this.progressView = { mode: 'list' };
+      this.progressAuthor = '';
+      this.renderProgressView();
+      this.showToast('Posted.');
     });
   }
 
-  async setDeedRsvp(atag, state) {
-    const Deeds = window.ChiavabileDeeds;
-    const deed = await Deeds.getDeed(atag);
-    if (!deed) return;
-    const rsvp = await Deeds.rsvp(deed, state);
-    if (!rsvp) return this.showToast('Could not reach a relay.');
-    this.deedRsvps = await Deeds.allRsvps();
-    this.renderDeedsView();
-    this.showToast(state === 'in' ? 'You are on the list.' : 'Seat released.');
+  syncProgressDraft() {
+    if (!this.progressDraft) return;
+    const text = document.getElementById('progressText')?.value;
+    if (text !== undefined) this.progressDraft.text = text;
+    const beneficiary = document.getElementById('progressBeneficiary')?.value;
+    if (beneficiary !== undefined) this.progressDraft.beneficiary = beneficiary;
   }
 
-  async withdrawDeed(atag) {
-    const Deeds = window.ChiavabileDeeds;
-    const deed = await Deeds.getDeed(atag);
-    if (!deed) return;
-    const ok = await Deeds.deleteDeed(deed);
-    if (!ok) return this.showToast('Only the host can withdraw this deed.');
-    this.deedView = { mode: 'list' };
-    this.renderDeedsView();
-    this.showToast('Deed withdrawn.');
-  }
-
-  async openDeedReport(atag) {
-    const Deeds = window.ChiavabileDeeds;
-    const deed = await Deeds.getDeed(atag);
-    if (!deed) return;
-    this.activeReportTarget = {
-      pubkey: deed.host,
-      name: this.profileName(deed.host),
-      geohash: deed.geohash || this.currentGeohash,
-      source: 'deed',
-    };
-    document.getElementById('reportModalTitle')?.replaceChildren('Report the host');
-    document.getElementById('reportModalDesc')?.replaceChildren('Block the host and send a community report. The deed stays visible for others.');
-    document.getElementById('silentUnmatchSection')?.classList.add('hidden');
-    document.getElementById('silentUnmatchDivider')?.classList.add('hidden');
-    document.getElementById('reportModal')?.classList.remove('hidden');
+  async reactToPost(id) {
+    const post = await Progress.getPost(id);
+    if (!post) return;
+    const ok = await Progress.react(post);
+    if (!ok) return;
+    this.renderProgressView();
   }
 
   openSharePlanModal() {

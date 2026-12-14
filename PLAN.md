@@ -37,28 +37,31 @@ backup step.
 
 ## 1a. Where we are (2026-12-14)
 
-- Phase 0 and Phase 1 shipped: Not ready / Later shelf, quiet hours, per-chat slow mode, the deeds board (kinds `30084` deed, `30085` RSVP, `30086` done) with host caps, seat math, an "I'm in" flow, a host-signed done record and a last-deed line on the card.
+- Phase 0 and the feed shipped: Not ready / Later shelf, quiet hours, per-chat slow mode, the scale, and a photo feed of progress on body, mind and service. The deed board was tried and removed; deeds now live inside service posts.
 - Next: reciprocity and grace, then circles and symposia, then the place map and weekly note.
 - Settled questions: Not ready stays silent to the sender; kinds `30084-30086` are accepted.
-- Rules that bit us: version every module import (`?v=__BUILD__`); a classic script cannot share top-level `const` names with another, so `js/deeds.js` loads as a module; run `npm test`, `npm run test:e2e` and browser-check before each push.
+- Rules that bit us: version every module import (`?v=__BUILD__`); engines that share a page must be modules, never classic scripts, or their top-level `const`s collide; run `npm test`, `npm run test:e2e` and browser-check before each push.
 
 ## 2. Product definition
 
 Free, open dating for men who like men, built so that effort rather than money
 does the filtering.
 
-The Deeds tab turns the practice lines into activity: small group jobs with a
-beneficiary who asked, a place, a time box, two to eight seats and a visible
-result. A host needs a verification or two vouches and may hold two open deeds
-until he has finished one. Deeds hide three hours after the start, the host
-records what got finished, and the last record sits on his card. Profiles carry MSM-specific fields: position, build,
-looking-for, HIV/PrEP/testing, languages, a practice card (body, mind, service,
-a next step, and the kind of meeting wanted), the scale (sixteen self-ratings
-over rizz, vibe, drip and scene), and two questions a reader can ask about
-something visible in the profile. Primary surfaces are Discover, Likes, Chats, Me and
+The Feed tab is where the practice becomes activity: one photo and one line a
+day about body, mind or service. It is a mutual support group, not a market: no
+links to services, no shop front, one post a day. Service posts name who ends up
+better off and pick a direction: peace and harmony, flourishing, clean records,
+or repair against degradation. The four directions are nudges, not categories to
+comply with; the man invents the deed.
+
+Profiles carry MSM-specific fields: position, build, looking-for,
+HIV/PrEP/testing, languages, a practice card (body, mind, service, a next step,
+and the kind of meeting wanted), the scale (sixteen self-ratings over rizz, vibe,
+drip and scene), and two questions a reader can ask about something visible in
+the profile. Primary surfaces are Discover, Likes, Chats, Me and
 Settings.
 
-Service lines name a real group deed with a result and a date, such as a river
+Service lines name a real group deed with a result, such as a river
 sweep or a food-bank shift. The section stays concrete so the profile does not
 turn into a mutual-appraisal society. Eight tap-to-fill ideas lean on four
 quiet themes: peace, wages, debt and public records, so the app nudges without
@@ -78,9 +81,9 @@ the footer of `open-source.html`.
 - Engines loaded before the controller: `db.js` (IndexedDB), `crypto.js`,
   `geo.js`, `relay.js`, `media.js`, `dealbreakers.js`, `chat.js`,
   `moderation.js`, `reputation.js`.
-- `js/deeds.js` is an ES module imported by `app.js` (not a classic script),
-  because classic scripts share top-level lexical names and collide with
-  `reputation.js`.
+- `js/progress.js` is an ES module imported by `app.js`; it carries the feed,
+  the four directions and reactions. Classic scripts cannot share a page with
+  it, because their top-level `const`s collide with `reputation.js`.
 - Every local script tag and every ES module import carries `?v=__BUILD__` so
   the service worker cannot pair a new `app.js` with an old engine. Do not add
   an unversioned local script or import; `tests/unit/sw.test.mjs` enforces it.
@@ -199,7 +202,7 @@ and the reverse procedure.
 | Visibility fixes | `4ce488f`, `ff987df`, `b828d29`, `b200b52`, `184e79d`, `4af6106`, `2186c0f` |
 | Debug tooling | `2ab37f0`, `dcb08b5`, `ef9b5d8` |
 | Reply pressure | `0215459` |
-| Deeds board | `899fa23` |
+| Deeds board (removed later) | `899fa23` |
 | Scale replaces tribes | `f30a2cc` |
 | Ask-me-a-question prompts | `4c9fb29` |
 
@@ -208,11 +211,11 @@ writing is `dpl_3kmvmx9fBtyvHyux4TdQUbXkZ5TX` (`2186c0f`).
 
 ## 10. Known gaps and sharp edges
 
-- No Web Push. Likes, matches and deeds are only seen while the app is open.
-- Seed deeds are two fixed examples re-dated by `scripts/seed-profiles.mjs`;
-  seeds never RSVP or record a done. Re-run the script when the dates stale.
-- Kinds `30084-30086` are young enough that a relay may strip them; the board
-  degrades to the local cache, and primal is the only reliable relay for them.
+- No Web Push. Likes, matches and feed posts are only seen while the app is open.
+- Seed feed posts are fixed examples republished by
+  `node scripts/seed-profiles.mjs --posts-only`; re-run when they age out.
+- Kind 20 is young enough that a relay may strip it; the feed degrades to the
+  local cache, and primal is the only reliable relay for it.
 - No central moderation. Public relays can rate-limit or drop events.
 - Reply rate and meet count are self-reported.
 - Device cap only warns on a second profile.
@@ -285,9 +288,9 @@ version needs no app changes.
 
 ### Sponsorship
 
-One sponsored card per city per week, signed kind 30087 with `g` and expiry
-(`30084` is now the deed kind), labelled Sponsored, priced $50/wk secondary and
-$200–300/wk in New York. Report impressions and taps, bundle a promo code.
+One sponsored card per city per week, signed kind 30087 (free again now that
+deeds are gone) with `g` and expiry, labelled Sponsored, priced $50/wk secondary
+and $200–300/wk in New York. Report impressions and taps, bundle a promo code.
 
 ### Verification
 
@@ -314,13 +317,13 @@ hosting and venue invoices. Charge up front, 7-day refund.
 **Phase 0, done.** Fork, brand, hurdles, seed deck, debug tooling, deploy
 discipline.
 
-**Phase 1, density.** Deeds board shipped. Still open: invite men in New York,
+**Phase 1, density.** Feed shipped, deeds removed. Still open: invite men in New York,
 watch reply rates, tune the deck, delete the stale e2e accounts, remove the
 last OpenDate copy, ship Web Push, fill practice cards on the seeds.
 
 Done in Phase 0: Not ready / Later shelf on likes, quiet hours field, per-chat
-slow mode. Done in Phase 1: deed, RSVP and done kinds, host caps, seat math,
-expiry, first-ten-minutes script, last deed on the card, two seed deeds.
+slow mode. Done in Phase 1: the scale, the photo feed and its four directions,
+one post a day, positive reactions only, six seed posts.
 
 Next is Phase 1b, reciprocity and grace, then circles and symposia.
 
@@ -346,10 +349,13 @@ white-label conversations.
 - 2026-12-14: practice card added (body, mind, service, next step, intent).
   Service names a group deed rather than a virtue, and the deck filters on
   intent.
-- 2026-12-14: deeds board on kinds `30084` (deed), `30085` (RSVP) and `30086`
-  (host-signed done). Hosts are verified or vouched twice, open deeds are
-  capped at two until one is finished, seats run two to eight, and a deed hides
-  three hours after its start. Sponsorship moves to a new kind `30087`.
+- 2026-12-14: the deed board was replaced by the photo feed. It read as
+  performative: scheduling seats and marking attendance was overhead for a thin
+  network. Deeds now live inside service posts, which name a beneficiary and a
+  direction (peace, flourishing, records, repair) instead of an address.
+- 2026-12-14: feed rules. NIP-68 kind 20, Blossom for bytes, three images, one
+  post a day, positive NIP-25 reactions only, no replies in v1. Posting needs a
+  camera verification. Copy says mutual support, not marketing.
 - 2026-12-14: "Not ready" stays silent to the sender; the like moves to Later
   with no notice, so a soft pass never reads as a rejection.
 - 2026-12-14: prompts became "Ask me a question": free text with eight concrete

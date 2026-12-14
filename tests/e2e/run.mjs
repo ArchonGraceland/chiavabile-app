@@ -293,6 +293,41 @@ async function main() {
     await context.close();
   });
 
+  await check("a service post names who benefits and takes a reaction", async () => {
+    const { context, page } = await newUser("Progress User");
+    await page.click("[data-tab=progress]");
+    await page.click("button:has-text('Post progress')");
+    await page.click("[data-progress-axis=service]");
+    await page.fill("#progressText", "Sorted bags at the river.");
+    await page.click("button[type=submit]");
+    await page.waitForTimeout(300);
+    assert.match(await page.locator("#progressHint").innerText(), /better off/i);
+    await page.fill("#progressBeneficiary", "The riverbank");
+    await page.click("[data-progress-theme=repair]");
+    await page.setInputFiles('.progress-file[data-progress-slot="0"]', photo);
+    await page.waitForTimeout(1500);
+    await page.click("button[type=submit]");
+    await page.locator(".progress-card").first().waitFor({ timeout: 15000 });
+    assert.match(await page.locator(".progress-card").first().innerText(), /Sorted bags/);
+    assert.match(await page.locator(".progress-card").first().innerText(), /riverbank/i);
+    assert.match(await page.locator(".progress-card").first().innerText(), /degradation|Against degradation/i);
+    const stored = await page.evaluate(async () => (await window.ChiavabileProgress.list()).length);
+    assert.ok(stored >= 1);
+
+    const post = await page.evaluate(async () => (await window.ChiavabileProgress.list())[0]);
+    await right.page.evaluate(async (item) => {
+      await window.ChiavabileProgress.savePost(item);
+      await window.app.loadProgress();
+      window.app.switchTab("progress");
+    }, post);
+    await right.page.waitForTimeout(800);
+    await right.page.locator(".react-btn").first().click();
+    await right.page.waitForTimeout(800);
+    assert.match(await right.page.locator(".progress-foot").first().innerText(), /1/);
+    assert.deepEqual([], await page.evaluate(() => window.__bootErrors || []));
+    await context.close();
+  });
+
   await check("like, match and encrypted chat", async () => {
     const leftNpub = await left.page.evaluate(() => window.app.identity.npub);
     await right.page.goto(`${BASE}/#u=${leftNpub}`);
@@ -332,84 +367,6 @@ async function main() {
     await right.page.click("[data-tab=chats]");
     await right.page.waitForTimeout(3000);
     assert.match(await right.page.locator("#chatsContainer").innerText(), /come va/);
-  });
-
-  await check("a deed takes hands and closes", async () => {
-    const hostUser = await newUser("Deed Host");
-    const guestUser = await newUser("Deed Guest");
-    const day = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
-    const atag = await (async () => {
-      await hostUser.page.click("[data-tab=deeds]");
-      await hostUser.page.waitForTimeout(500);
-      assert.match(await hostUser.page.locator("#deedsContainer").innerText(), /A job, a time box/);
-      await hostUser.page.click("button:has-text('Host a deed')");
-      await hostUser.page.fill("#deedTitle", "River sweep");
-      await hostUser.page.fill("#deedBeneficiary", "Riverkeeper");
-      await hostUser.page.fill("#deedTask", "Bag the east bank between 96th and 100th");
-      await hostUser.page.fill("#deedPlace", "East river bank");
-      await hostUser.page.fill("#deedDay", day);
-      await hostUser.page.fill("#deedTime", "10:00");
-      await hostUser.page.fill("#deedTools", "Gloves on site");
-      await hostUser.page.fill("#deedRole", "I hand out kit");
-      await hostUser.page.click("button:has-text('Put it on the board')");
-      await hostUser.page.locator(".deed-page__title").waitFor({ timeout: 8000 });
-      assert.match(await hostUser.page.locator(".deed-seat-row").innerText(), /4 of 4 seats/i);
-      return hostUser.page.evaluate(async () => {
-        const all = await window.ChiavabileDeeds.mine();
-        return window.ChiavabileDeeds.deedAtag(all[0].host, all[0].slug);
-      });
-    })();
-
-    const deed = await hostUser.page.evaluate((tag) => window.ChiavabileDeeds.getDeed(tag), atag);
-    await guestUser.page.evaluate(async (item) => {
-      await window.ChiavabileDeeds.saveDeed(item);
-      await window.app.loadDeeds();
-      await window.app.openDeed(window.ChiavabileDeeds.deedAtag(item.host, item.slug));
-    }, deed);
-    await guestUser.page.locator('button:has-text("I\'m in")').waitFor({ timeout: 8000 });
-    await guestUser.page.click('button:has-text("I\'m in")');
-    await guestUser.page.waitForTimeout(1000);
-    assert.match(await guestUser.page.locator(".deed-seat-row").innerText(), /3 of 4 seats/i);
-
-    const rsvp = await guestUser.page.evaluate(async (tag) => (await window.ChiavabileDeeds.rsvps(tag))[0], atag);
-    await hostUser.page.evaluate(async (item) => {
-      await window.ChiavabileDeeds.saveRsvp(item);
-      await window.app.loadDeeds();
-      await window.app.renderDeedsView();
-    }, rsvp);
-    await hostUser.page.waitForTimeout(500);
-    assert.match(await hostUser.page.locator(".deed-seat-row").innerText(), /3 of 4 seats/i);
-
-    await hostUser.page.click("button:has-text('Mark as done')");
-    await hostUser.page.fill("#deedDoneLine", "Eleven bags filled and left at the boathouse");
-    await hostUser.page.click("button:has-text('Record it')");
-    await hostUser.page.waitForTimeout(1200);
-    assert.match(await hostUser.page.locator(".deed-done").innerText(), /Eleven bags/);
-
-    await hostUser.page.click("[data-tab=discover]");
-    await hostUser.page.evaluate(() => {
-      const pubkey = window.app.identity.pubkey;
-      window.app.allCandidates = [{ ...window.app.myProfile, pubkey }];
-      window.app.candidateQueue = window.app.allCandidates;
-      window.app.pinnedPubkey = pubkey;
-      window.app.renderDiscoverView();
-    });
-    await hostUser.page.waitForTimeout(500);
-    assert.match(await hostUser.page.locator(".last-deed").innerText(), /Eleven bags/);
-
-    await guestUser.page.evaluate(async () => {
-      const d = window.ChiavabileDeeds;
-      const now = Math.floor(Date.now() / 1000);
-      await d.saveDeed({ v: 1, slug: "past", host: "d".repeat(64), title: "Past deed", beneficiary: "X", task: "Y", place: "Z", geohash: "dr5r", minutes: 60, seats: 2, tools: "", role: "", theme: "", start: now - 3 * 3600 - 60, created_at: now });
-      await window.app.loadDeeds();
-    });
-    await guestUser.page.waitForTimeout(400);
-    assert.doesNotMatch(await guestUser.page.locator("#deedsContainer").innerText(), /Past deed/);
-
-    for (const user of [hostUser, guestUser]) {
-      assert.deepEqual(user.errors, []);
-      await user.context.close();
-    }
   });
 
   await check("block removes a profile", async () => {
@@ -468,17 +425,17 @@ async function main() {
     }
   });
 
-  await check("axe has no serious violations on discover, deeds and settings", async () => {
+  await check("axe has no serious violations on discover, feed and settings", async () => {
     await right.page.setViewportSize({ width: 390, height: 844 });
     await right.page.click("[data-tab=discover]");
     const discover = await axe(right.page);
-    await right.page.click("[data-tab=deeds]");
-    await right.page.waitForTimeout(400);
-    const deeds = await axe(right.page);
+    await right.page.click("[data-tab=progress]");
+    await right.page.waitForTimeout(600);
+    const progress = await axe(right.page);
     await right.page.click("[data-tab=safety]");
     await right.page.waitForTimeout(300);
     const settings = await axe(right.page);
-    assert.deepEqual([...discover, ...deeds, ...settings].filter((v) => /color-contrast|label|button-name|link-name/.test(v)), []);
+    assert.deepEqual([...discover, ...progress, ...settings].filter((v) => /color-contrast|label|button-name|link-name/.test(v)), []);
   });
 
   await check("service worker registers", async () => {

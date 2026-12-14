@@ -1,6 +1,6 @@
 {
   "tag": "chiavabile-seed",
-  "updatedAt": 1797272779,
+  "updatedAt": 1797276588,
   "profiles": [
     {
       "slug": "01",
@@ -251,20 +251,6 @@
       "acks": 1,
       "firstSeenAt": 1797084769,
       "deletedAt": 0
-    }
-  ],
-  "deeds": [
-    {
-      "slug": "bottle-run",
-      "eventId": "0071ca8e1254ea3aac260e3edcf19c0c77536a69922abbcbcfbdc2ae9c8c96f2",
-      "start": 1797350400,
-      "acks": 1
-    },
-    {
-      "slug": "book-sort",
-      "eventId": "478d89fa79557dd53d0b467d4c6d83c7520edfcfb91713b89d801c50d4d893a1",
-      "start": 1797451200,
-      "acks": 1
     }
   ]
 }
