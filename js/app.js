@@ -3,9 +3,9 @@
  * Forked from OpenDate (MIT). Nostr identity, local IndexedDB, Blossom media.
  */
 
-import { esc, jsArg, safeImageUrl, int } from "./sanitize.js";
-import * as Schema from "./schema.js";
-import * as MediaSettings from "./media-settings.js";
+import { esc, jsArg, safeImageUrl, int } from "./sanitize.js?v=__BUILD__";
+import * as Schema from "./schema.js?v=__BUILD__";
+import * as MediaSettings from "./media-settings.js?v=__BUILD__";
 
 class ChiavabileApp {
   constructor() {

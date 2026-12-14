@@ -328,10 +328,12 @@ async function main() {
         lookingFor: ["Chat"], verifiedSelfie: true, seed: true, first_published: Date.now() / 1000 - 30 * 86400, updated_at: Date.now() / 1000,
       }];
       window.app.pinnedPubkey = "a".repeat(64);
-      window.app.applyFiltersToQueue();
+      window.app.allCandidates = [window.app.allCandidates[0]];
+      window.app.candidateQueue = [window.app.allCandidates[0]];
       window.app.renderDiscoverView();
     });
     await right.page.waitForTimeout(500);
+    assert.match(await right.page.locator(".card-title").innerText(), /<img/);
     assert.equal(await right.page.evaluate(() => window.__xss), undefined);
     assert.match(await right.page.locator(".card-title").innerText(), /<img/);
   });

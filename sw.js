@@ -71,6 +71,21 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Scripts are fetched network-first: one unversioned import would otherwise
+  // pair a stale engine with a new app for a whole session.
+  if (request.destination === "script") {
+    event.respondWith(fetch(request).then(async (response) => {
+      if (response.ok) {
+        const cache = await caches.open(VERSION);
+        cache.put(request, response.clone());
+      }
+      return response;
+    }).catch(async () => (await caches.match(request))
+      || new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain" } })
+    ));
+    return;
+  }
+
   event.respondWith((async () => {
     const cached = await caches.match(request);
     const network = fetch(request).then(async (response) => {
