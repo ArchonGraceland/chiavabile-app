@@ -298,6 +298,25 @@ const OpenDateRelay = {
   },
 
   /**
+   * Withdraws events the user signed (NIP-09 kind 5).
+   * @param {string[]} eventIds
+   * @param {Uint8Array} secretKey
+   * @param {string} reason
+   * @returns {Promise<void>}
+   */
+  async publishDeletion(eventIds, secretKey, reason = '') {
+    if (!eventIds?.length || !secretKey) return;
+    const NT = window.NostrTools;
+    const event = NT.finalizeEvent({
+      kind: 5,
+      created_at: Math.floor(Date.now() / 1000),
+      tags: eventIds.map((id) => ['e', id]).concat([['k', '20']]),
+      content: reason
+    }, secretKey);
+    await this.publishEvent(event);
+  },
+
+  /**
    * Constructs and publishes the user's dating profile (kind 30078).
    * @param {object} profileData
    * @param {string} geohash 4-char geohash

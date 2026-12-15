@@ -37,6 +37,7 @@ const SHELL = [
   "./js/moderation.js",
   "./js/reputation.js",
   "./js/progress.js",
+  "./js/hidden-posts.js",
   "./js/app.js",
 ];
 

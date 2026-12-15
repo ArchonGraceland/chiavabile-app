@@ -327,6 +327,27 @@ async function main() {
     await right.page.locator(".react-btn").first().click();
     await right.page.waitForTimeout(800);
     assert.match(await right.page.locator(".progress-foot").first().innerText(), /1/);
+
+    // The identity is thrown away with the context, so withdraw these posts now.
+    // Signed events go over raw sockets; the app pool can hit a relay REQ cap.
+    await page.evaluate(async () => {
+      const ids = (await window.ChiavabileProgress.list()).map((p) => p.id);
+      if (!ids.length) return;
+      const event = window.NostrTools.finalizeEvent({
+        kind: 5,
+        created_at: Math.floor(Date.now() / 1000),
+        tags: ids.map((id) => ["e", id]).concat([["k", "20"]]),
+        content: "e2e cleanup",
+      }, window.app.identity.secretKey);
+      await Promise.all(["wss://relay.primal.net", "wss://relay.snort.social"].map((url) => new Promise((done) => {
+        const ws = new WebSocket(url);
+        ws.onopen = () => ws.send(JSON.stringify(["EVENT", event]));
+        ws.onmessage = (msg) => { if (JSON.parse(msg.data)[0] === "OK") { ws.close(); done(); } };
+        ws.onerror = () => done();
+        setTimeout(done, 4000);
+      })));
+    });
+    await page.waitForTimeout(600);
     assert.deepEqual([], await page.evaluate(() => window.__bootErrors || []));
     await context.close();
   });

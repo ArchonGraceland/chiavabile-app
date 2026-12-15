@@ -386,6 +386,10 @@ white-label conversations.
   stale OpenDate test identities (Own User, Flow Left), so `sortQueue` puts a
   seed first and after every three real profiles. Seeds are demo data; they
   should be the first thing a tester sees.
+- 2026-12-15: the feed keeps the nine seed posts only. Earlier e2e runs left
+  throwaway "Sorted bags at the river." drafts under keys that no longer exist,
+  so `js/hidden-posts.js` hides their ids. The suite now withdraws its own
+  posts with a kind 5 at the end of the service-post check.
 - 2026-12-14: `schema.js` imported `progress.js` without a build query, so a
   browser with a cached older `progress.js` failed to boot with a missing
   `SERVICE_PROJECTS` export. The import is versioned now and a unit test checks
