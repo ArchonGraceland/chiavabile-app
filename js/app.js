@@ -1435,14 +1435,29 @@ class ChiavabileApp {
   }
 
   sortQueue() {
-    if (this.candidateQueue.length > 10) {
-      const pinned = this.pinnedPubkey;
-      this.candidateQueue.sort((a, b) => {
-        if (a.pubkey === pinned) return -1;
-        if (b.pubkey === pinned) return 1;
-        return this.candidateScore(b) - this.candidateScore(a);
-      });
+    if (!this.candidateQueue.length) return;
+    const pinned = this.pinnedPubkey;
+    this.candidateQueue.sort((a, b) => {
+      if (a.pubkey === pinned) return -1;
+      if (b.pubkey === pinned) return 1;
+      return this.candidateScore(b) - this.candidateScore(a);
+    });
+
+    // Seeds score high because they are fresh and vouched, but relay traffic
+    // can be mostly stale test identities. Lead with a seed, then show a few
+    // real profiles before the next one, so the deck always opens on demo data.
+    const seeds = this.candidateQueue.filter((c) => c.testProfile && c.pubkey !== pinned);
+    const real = this.candidateQueue.filter((c) => !c.testProfile && c.pubkey !== pinned);
+    if (!seeds.length || !real.length) return;
+    const pinnedCard = pinned ? this.candidateQueue.find((c) => c.pubkey === pinned) : null;
+    const ordered = pinnedCard ? [pinnedCard] : [];
+    let si = 0;
+    let ri = 0;
+    while (si < seeds.length || ri < real.length) {
+      if (si < seeds.length) ordered.push(seeds[si++]);
+      for (let k = 0; k < 3 && ri < real.length; k++) ordered.push(real[ri++]);
     }
+    this.candidateQueue = ordered;
   }
 
   applyFiltersToQueue() {

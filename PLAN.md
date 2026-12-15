@@ -382,6 +382,10 @@ white-label conversations.
 - 2026-12-14: PrEP (On PrEP, Not on PrEP, Interested) is gone from the editor,
   the card details and the schema. The HIV options already name PrEP, so the
   separate field repeated itself.
+- 2026-12-14: sample profiles lead the Discover deck. Relay traffic is mostly
+  stale OpenDate test identities (Own User, Flow Left), so `sortQueue` puts a
+  seed first and after every three real profiles. Seeds are demo data; they
+  should be the first thing a tester sees.
 - 2026-12-14: `schema.js` imported `progress.js` without a build query, so a
   browser with a cached older `progress.js` failed to boot with a missing
   `SERVICE_PROJECTS` export. The import is versioned now and a unit test checks
