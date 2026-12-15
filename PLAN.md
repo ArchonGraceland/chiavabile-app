@@ -388,8 +388,10 @@ white-label conversations.
   should be the first thing a tester sees.
 - 2026-12-15: the feed keeps the nine seed posts only. Earlier e2e runs left
   throwaway "Sorted bags at the river." drafts under keys that no longer exist,
-  so `js/hidden-posts.js` hides their ids. The suite now withdraws its own
-  posts with a kind 5 at the end of the service-post check.
+  so `js/hidden-posts.js` hides those ids and any copy with the same opening
+  line that a relay has not processed the deletion for yet. The suite now
+  withdraws its own posts with a kind 5 at the end of the service-post check,
+  scoped to the test identity.
 - 2026-12-14: `schema.js` imported `progress.js` without a build query, so a
   browser with a cached older `progress.js` failed to boot with a missing
   `SERVICE_PROJECTS` export. The import is versioned now and a unit test checks
