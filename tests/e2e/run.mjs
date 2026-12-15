@@ -331,7 +331,9 @@ async function main() {
     // The identity is thrown away with the context, so withdraw these posts now.
     // Signed events go over raw sockets; the app pool can hit a relay REQ cap.
     await page.evaluate(async () => {
-      const ids = (await window.ChiavabileProgress.list()).map((p) => p.id);
+      const ids = (await window.ChiavabileProgress.list())
+        .filter((p) => p.pubkey === window.app.identity.pubkey)
+        .map((p) => p.id);
       if (!ids.length) return;
       const event = window.NostrTools.finalizeEvent({
         kind: 5,
