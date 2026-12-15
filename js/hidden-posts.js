@@ -35,3 +35,10 @@ export const HIDDEN_POST_IDS = new Set([
   "78aa8274477601b07b0c4cfe81b59c7795bd4ed62e2ef038234c78ab01d4b3ee",
   "16bf21a5c44d13d229d1203cceb3a84d8a537328b4293ad5202338b374b38952",
 ]);
+
+/** True for known e2e leftovers, including copies a relay has not withdrawn yet. */
+export function isHiddenPost(post) {
+  if (!post) return true;
+  if (HIDDEN_POST_IDS.has(post.id)) return true;
+  return !post.seed && String(post.text || "").startsWith("Sorted bags at the river.");
+}

@@ -7,7 +7,7 @@ import { esc, jsArg, safeImageUrl, int } from "./sanitize.js?v=__BUILD__";
 import * as Schema from "./schema.js?v=__BUILD__";
 import * as MediaSettings from "./media-settings.js?v=__BUILD__";
 import { progressApi as Progress } from "./progress.js?v=__BUILD__";
-import { HIDDEN_POST_IDS } from "./hidden-posts.js?v=__BUILD__";
+import { isHiddenPost } from "./hidden-posts.js?v=__BUILD__";
 
 class ChiavabileApp {
   constructor() {
@@ -2083,7 +2083,7 @@ class ChiavabileApp {
     const geo = window.OpenDateGeo || window.Geo;
     this.progressByAuthor = {};
     for (const post of await Progress.list(200)) {
-      if (HIDDEN_POST_IDS.has(post.id)) continue;
+      if (isHiddenPost(post)) continue;
       const list = this.progressByAuthor[post.pubkey] || [];
       list.push(post);
       this.progressByAuthor[post.pubkey] = list;
@@ -2115,7 +2115,7 @@ class ChiavabileApp {
     const post = Progress.parsePost(event);
     if (!post) return;
     await Progress.savePost(post);
-    if (HIDDEN_POST_IDS.has(post.id)) return;
+    if (isHiddenPost(post)) return;
     const list = this.progressByAuthor[post.pubkey] || [];
     if (!list.some((item) => item.id === post.id)) list.unshift(post);
     this.progressByAuthor[post.pubkey] = list.sort((a, b) => b.created_at - a.created_at);
@@ -2148,7 +2148,7 @@ class ChiavabileApp {
     const token = (this.progressRenderToken = (this.progressRenderToken || 0) + 1);
 
     const at = Math.floor(Date.now() / 1000);
-    let posts = (await Progress.list(80)).filter((post) => !HIDDEN_POST_IDS.has(post.id));
+    let posts = (await Progress.list(80)).filter((post) => !isHiddenPost(post));
     if (this.progressAuthor) posts = posts.filter((post) => post.pubkey === this.progressAuthor);
     posts = posts.filter((post) => post.seed || !post.geohash || post.geohash.slice(0, 3) === this.currentGeohash.slice(0, 3));
     if (this.progressAxis) posts = posts.filter((post) => post.axis === this.progressAxis);
