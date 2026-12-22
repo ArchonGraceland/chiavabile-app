@@ -246,9 +246,9 @@ class ChiavabileApp {
   }
 
   async checkIntro() {
-    const db = window.OpenDateDB || window.DB;
-    const visited = db ? await db.get('visited_landing') : false;
-    if (!visited && !window.location.hash) this.showHome();
+    // The walk is the front door. A root load or refresh always shows it;
+    // any hash (profile, chat, settings) still routes past it.
+    if (!window.location.hash) this.showHome();
   }
 
   bindEvents() {

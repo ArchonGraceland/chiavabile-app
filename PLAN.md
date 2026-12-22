@@ -410,8 +410,8 @@ white-label conversations.
 - 2026-12-22: home page added at `#/home`, shown to first-time visitors in
   place of the landing modal. It is a five-chapter walk through the male body,
   drawn from public-domain Wikimedia plates cut to 1200/600 px by
-  `scripts/fetch-art.py`. The header logo and a Me link reopen it; a returning
-  visitor lands on the deck.
+  `scripts/fetch-art.py`. The header logo and a Me link reopen it, and a root
+  refresh returns to it; deep links still route past.
 
 ## 14. Risks and compliance
 
