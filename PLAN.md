@@ -407,6 +407,12 @@ white-label conversations.
   Scores publish; the card shows a band and a line, never a ranking. A high
   scene band feeds an "open scene" deck filter.
 
+- 2026-12-22: home page added at `#/home`, shown to first-time visitors in
+  place of the landing modal. It is a five-chapter walk through the male body,
+  drawn from public-domain Wikimedia plates cut to 1200/600 px by
+  `scripts/fetch-art.py`. The header logo and a Me link reopen it; a returning
+  visitor lands on the deck.
+
 ## 14. Risks and compliance
 
 - Payments bring VAT, refunds, DMCA and 18+ obligations. Hosting adds an agent
