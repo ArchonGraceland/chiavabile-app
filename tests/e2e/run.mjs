@@ -481,6 +481,8 @@ async function main() {
     await page.click("#keySavedBtn");
     await page.waitForTimeout(400);
     assert.ok((await page.locator("[data-tab=discover]").getAttribute("class")).includes("active"));
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.locator(".home-hero-img").waitFor({ timeout: 10000 });
     await page.click(".brand-lockup");
     await page.locator(".home-hero-img").waitFor({ timeout: 10000 });
     await page.click("[data-tab=profile]");
