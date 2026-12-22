@@ -105,7 +105,7 @@ async function check(name, fn) {
 
 async function dismissLanding(page) {
   await page.goto(BASE, { waitUntil: "domcontentloaded" });
-  if (await page.locator("#landingModal").isVisible().catch(() => false)) {
+  if (await page.locator("#startBrowsingBtn").isVisible().catch(() => false)) {
     await page.click("#startBrowsingBtn");
     await page.waitForTimeout(500);
     if (await page.locator("#keyModal").isVisible().catch(() => false)) await page.click("#keySavedBtn");
@@ -462,6 +462,32 @@ async function main() {
     await right.page.waitForTimeout(300);
     const settings = await axe(right.page);
     assert.deepEqual([...discover, ...progress, ...settings].filter((v) => /color-contrast|label|button-name|link-name/.test(v)), []);
+  });
+
+  await check("the home walk renders and leads into the app", async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    await page.goto(BASE, { waitUntil: "domcontentloaded" });
+    await page.locator(".home-hero-img").waitFor({ timeout: 15000 });
+    await page.locator(".home-hero-img").evaluate((img) => { img.scrollIntoView(); return img.complete && img.naturalWidth > 0; });
+    assert.equal(await page.locator(".home-chapter").count(), 5);
+    await page.locator("#home-gaze").scrollIntoViewIfNeeded();
+    assert.ok((await page.locator(".home-caption").count()) >= 50);
+    await page.locator(".home-actions").scrollIntoViewIfNeeded();
+    await page.click("#startBrowsingBtn");
+    await page.locator("#keyModal").waitFor({ timeout: 10000 });
+    await page.click("#keySavedBtn");
+    await page.waitForTimeout(400);
+    assert.ok((await page.locator("[data-tab=discover]").getAttribute("class")).includes("active"));
+    await page.click(".brand-lockup");
+    await page.locator(".home-hero-img").waitFor({ timeout: 10000 });
+    await page.click("[data-tab=profile]");
+    await page.click('a[href="#/home"]');
+    await page.locator(".home-hero-img").waitFor({ timeout: 10000 });
+    assert.deepEqual(errors, []);
+    await context.close();
   });
 
   await check("service worker registers", async () => {

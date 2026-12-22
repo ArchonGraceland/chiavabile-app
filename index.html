@@ -64,7 +64,7 @@
 
     <header class="top-nav">
       <div class="brand-group">
-        <a class="brand-lockup" href="#/" aria-label="chiavabile, discover">
+        <a class="brand-lockup" href="#/home" aria-label="chiavabile, home">
           <span class="brand-logo">chiavabile</span>
           <span class="brand-open">open</span>
         </a>
@@ -88,6 +88,13 @@
 
     <!-- Main View Switcher -->
     <main class="main-view" id="mainView">
+
+      <!-- HOME: A SHORT HISTORY OF LOOKING -->
+      <section id="view-home" class="tab-panel home-view hidden">
+        <div id="homeContainer">
+          <!-- Populated by js/home-page.js -->
+        </div>
+      </section>
 
       <!-- TAB 1: DISCOVER CANDIDATES -->
       <section id="view-discover" class="tab-panel">
@@ -158,35 +165,6 @@
       <div style="display: flex; gap: 8px;">
         <button type="button" class="btn btn-secondary" style="flex: 1;" id="gpsBtn">Use GPS Coords</button>
         <button type="button" class="btn btn-primary" style="flex: 1;" id="saveLocBtn">Update Search Region</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- FIRST-TIME VISITOR LANDING MODAL -->
-  <div id="landingModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="landingTitle">
-    <div class="modal-content" style="max-width: 520px;">
-      <div class="modal-header">
-        <h2 id="landingTitle" class="modal-title">chiavabile</h2>
-        <button type="button" class="modal-close-btn" id="closeLandingBtn" aria-label="Close modal">&times;</button>
-      </div>
-      <div class="landing-copy">
-        <p class="landing-kicker">open · free · no paywall</p>
-        <p class="landing-lede">A dating app for men who like men. No account server, no blurred likes, no monthly fee.</p>
-        <ul class="landing-list">
-          <li>Your key stays on your device. No email, no password.</li>
-          <li>Photos stay on your device, or on a server you choose.</li>
-          <li>Only a coarse neighbourhood grid is published, never GPS.</li>
-          <li>Chats are end-to-end encrypted over Nostr.</li>
-        </ul>
-        <p class="landing-fine">18+. One profile per person. Nudity is welcome.</p>
-      </div>
-      <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px;">
-        <button type="button" class="btn btn-primary" id="startBrowsingBtn">
-          I am 18 or over, start
-        </button>
-        <button type="button" class="btn btn-secondary" id="openSyncFromLandingBtn">
-          Restore an existing key
-        </button>
       </div>
     </div>
   </div>

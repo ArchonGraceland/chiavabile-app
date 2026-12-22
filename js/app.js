@@ -8,6 +8,7 @@ import * as Schema from "./schema.js?v=__BUILD__";
 import * as MediaSettings from "./media-settings.js?v=__BUILD__";
 import { progressApi as Progress } from "./progress.js?v=__BUILD__";
 import { isHiddenPost } from "./hidden-posts.js?v=__BUILD__";
+import { renderHome } from "./home-page.js?v=__BUILD__";
 
 class ChiavabileApp {
   constructor() {
@@ -115,19 +116,21 @@ class ChiavabileApp {
     await this.checkLoginHash();
     window.addEventListener('hashchange', () => this.handleHashRoute());
 
-    // 6. Load real candidates & incoming likes
+    // 6. Paint the first view and resolve the route before relay loading, so a
+    // returning visitor does not sit on Discover while the cache is checked.
+    this.render();
+    await this.handleHashRoute();
+    await this.checkIntro();
+
+    // 7. Load real candidates & incoming likes
     await this.loadCandidates();
     await this.loadProgress();
     await this.updateLikesCount();
     this.syncOwnProfileFromRelays();
     this.renewOwnProfile();
 
-    // 7. Render initial active view, then open any deep link
-    this.render();
-    await this.handleHashRoute();
-
-    // 8. Check first-time visitor landing modal
-    await this.checkLandingModal();
+    // 8. First-time visitors get the walk through the paintings
+    // (already shown above, before the slower relay work)
 
     // 9. Non-blocking background IP geolocation
     this.fetchBackgroundIpLocation();
@@ -242,11 +245,10 @@ class ChiavabileApp {
     if (el) el.textContent = `Near ${this.locationLabel}`;
   }
 
-  async checkLandingModal() {
+  async checkIntro() {
     const db = window.OpenDateDB || window.DB;
     const visited = db ? await db.get('visited_landing') : false;
-    const modal = document.getElementById('landingModal');
-    if (!visited && modal) modal.classList.remove('hidden');
+    if (!visited && !window.location.hash) this.showHome();
   }
 
   bindEvents() {
@@ -350,33 +352,29 @@ class ChiavabileApp {
       });
     }
 
-    // Landing Dialog
-    const closeLandingBtn = document.getElementById('closeLandingBtn');
-    const startBrowsingBtn = document.getElementById('startBrowsingBtn');
-    const openSyncFromLandingBtn = document.getElementById('openSyncFromLandingBtn');
+    // Home links work even when the hash is already #/home
+    document.addEventListener('click', (event) => {
+      const link = event.target.closest('a[href="#/home"]');
+      if (!link) return;
+      event.preventDefault();
+      this.showHome();
+    });
 
-    const dismissLanding = async () => {
-      const db = window.OpenDateDB || window.DB;
-      if (db) await db.set('visited_landing', true);
-      document.getElementById('landingModal')?.classList.add('hidden');
-    };
-
-    if (closeLandingBtn) closeLandingBtn.addEventListener('click', dismissLanding);
-    if (startBrowsingBtn) {
-      startBrowsingBtn.addEventListener('click', async () => {
-        await dismissLanding();
+    // Home page call to action (rendered dynamically)
+    document.addEventListener('click', async (event) => {
+      if (event.target.closest('#startBrowsingBtn')) {
+        await this.markIntroSeen();
         const db = window.OpenDateDB || window.DB;
         const ack = db ? await db.get('key_ack') : false;
         if (!ack) this.showKeyModal();
         else this.switchTab('discover');
-      });
-    }
-    if (openSyncFromLandingBtn) {
-      openSyncFromLandingBtn.addEventListener('click', async () => {
-        await dismissLanding();
+        return;
+      }
+      if (event.target.closest('#openSyncFromLandingBtn')) {
+        await this.markIntroSeen();
         this.showKeyModal();
-      });
-    }
+      }
+    });
 
     document.getElementById('keySavedBtn')?.addEventListener('click', async () => {
       const code = document.getElementById('inviteInput')?.value || '';
@@ -715,9 +713,27 @@ class ChiavabileApp {
     }
   }
 
+  async markIntroSeen() {
+    const db = window.OpenDateDB || window.DB;
+    if (db) await db.set('visited_landing', true);
+  }
+
+  showHome() {
+    if (this.activeTab !== 'home') this.markIntroSeen();
+    this.debugMode = false;
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+      b.classList.remove('active');
+      b.setAttribute('aria-selected', 'false');
+    });
+    this.activeTab = 'home';
+    this.render();
+    window.scrollTo(0, 0);
+  }
+
   switchTab(tabKey) {
     this.debugMode = false;
     if (tabKey === 'safety') tabKey = 'profile';
+    if (this.activeTab === 'home' && tabKey !== 'home') this.markIntroSeen();
     const tabs = document.querySelectorAll('.tab-btn');
     tabs.forEach(b => {
       const isMatch = b.dataset.tab === tabKey;
@@ -827,6 +843,7 @@ class ChiavabileApp {
 
     this.allCandidates = unblocked;
     this.applyFiltersToQueue();
+    if (this.activeTab === 'discover') this.renderDiscoverSurface();
   }
 
   async ingestCandidate(incoming) {
@@ -904,6 +921,9 @@ class ChiavabileApp {
         break;
       case 'progress':
         this.renderProgressView().catch((err) => this.renderProgressError(err));
+        break;
+      case 'home':
+        renderHome(document.getElementById('homeContainer'));
         break;
       case 'profile':
         this.renderProfileView();
@@ -2579,6 +2599,7 @@ class ChiavabileApp {
             <button type="button" class="btn btn-secondary btn-small" onclick="window.app.openLiveCameraModal()">Verify / today photo</button>`}
         </div>
         <p class="fine">Published to public relays. It expires after 30 days unless you save it again.</p>
+        <p class="fine"><a href="#/home">About chiavabile, the long version</a></p>
 
         <section class="form-block">
           <div class="block-head"><h3>Photos</h3><span class="mono">${photos.length}/${maxPhotos}</span></div>
@@ -3446,6 +3467,10 @@ class ChiavabileApp {
   async handleHashRoute() {
     const hash = window.location.hash;
     if (!hash) return;
+    if (hash === '#/home' || hash === '#/') {
+      this.showHome();
+      return;
+    }
     if (hash.startsWith('#/settings')) {
       this.switchTab('safety');
       return;

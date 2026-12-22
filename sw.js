@@ -38,7 +38,14 @@ const SHELL = [
   "./js/reputation.js",
   "./js/progress.js",
   "./js/hidden-posts.js",
+  "./js/home-artworks.js",
+  "./js/home-page.js",
   "./js/app.js",
+  "./img/art/creation-1200.jpg",
+  "./img/art/david-1200.jpg",
+  "./img/art/victory-1200.jpg",
+  "./img/art/dying-slave-1200.jpg",
+  "./img/art/last-judgment-1200.jpg",
 ];
 
 self.addEventListener("install", (event) => {
